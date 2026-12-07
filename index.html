@@ -240,6 +240,58 @@ html, body {
   }
 }
 
+
+/* CHAIN_QUEST_MOBILE_RESPONSIVE */
+html, body {
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* Both mobile portrait and mobile landscape */
+@media (max-width: 950px) and (pointer: coarse) {
+  header, nav, [class*="hud"], [class*="top-bar"], [id*="hud"] {
+    padding: 4px 8px !important;
+    gap: 5px !important;
+    font-size: 11px !important;
+    flex-wrap: wrap !important;
+  }
+
+  [class*="prompt"], [id*="prompt"] {
+    bottom: max(64px, calc(env(safe-area-inset-bottom) + 56px)) !important;
+    font-size: 11px !important;
+  }
+}
+
+/* Horizontal / Landscape on mobile */
+@media (orientation: landscape) and (max-height: 520px) {
+  header, nav, [class*="hud"], [class*="top-bar"], [id*="hud"] {
+    padding: 3px 8px !important;
+    gap: 4px !important;
+    font-size: 10px !important;
+  }
+
+  [class*="control"], [class*="hint"], [class*="banner"], [id*="control"] {
+    transform: scale(0.65);
+    transform-origin: bottom center;
+  }
+}
+
+/* Vertical / Portrait on mobile */
+@media (orientation: portrait) and (max-width: 600px) {
+  [class*="controls-guide"], [class*="keybind"], [class*="controls-bar"] {
+    display: none !important;
+  }
+
+  [class*="control"], [class*="hint"], [class*="banner"], [id*="control"] {
+    transform: scale(0.72);
+    transform-origin: bottom center;
+  }
+}
+/* END_CHAIN_QUEST_MOBILE_RESPONSIVE */
 </style>
 </head>
 <body>
