@@ -82,10 +82,11 @@ def submit_score(entry: ScoreEntry):
     return get_leaderboard()
 
 
-@app.get("/", response_class=HTMLResponse)
-def serve_frontend():
+@app.get("/")
+@app.get("/{full_path:path}")
+def serve_frontend(full_path: str = ""):
     base_dir = Path(__file__).resolve().parent.parent
     for candidate in [base_dir / "index.html", Path("index.html")]:
         if candidate.exists():
             return HTMLResponse(content=candidate.read_text(encoding="utf-8"), status_code=200)
-    return HTMLResponse(content="<h1>index.html not found</h1>", status_code=404)
+    return HTMLResponse(content=f"<h1>index.html missing (path={full_path})</h1>", status_code=200)
