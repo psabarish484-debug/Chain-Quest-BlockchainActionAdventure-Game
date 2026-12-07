@@ -1,3 +1,4 @@
+from fastapi.responses import HTMLResponse
 import os
 from typing import List
 from fastapi import FastAPI, HTTPException
@@ -81,9 +82,10 @@ def submit_score(entry: ScoreEntry):
     return get_leaderboard()
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def serve_frontend():
-    index_path = os.path.join(os.path.dirname(__file__), "..", "index.html")
-    if os.path.exists(index_path):
-        return FileResponse(index_path)
-    return {"message": "Chain Quest API is running."}
+    base_dir = Path(__file__).resolve().parent.parent
+    for candidate in [base_dir / "index.html", Path("index.html")]:
+        if candidate.exists():
+            return HTMLResponse(content=candidate.read_text(encoding="utf-8"), status_code=200)
+    return HTMLResponse(content="<h1>index.html not found</h1>", status_code=404)
