@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Chain Quest — 20-Level Blockchain Action Adventure</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(13, 20, 36, 0.94);
+    --border: rgba(94, 179, 255, 0.28);
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --emerald: #34d399;
+    --crimson: #fb7185;
+    --violet: #a78bfa;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; padding: 12px 18px;
+    display: none; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10;
+  }
+  .hud-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+  .pill {
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); border-radius: 12px; padding: 7px 13px;
+    font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .hearts { color: var(--crimson); letter-spacing: 2px; font-size: 16px; }
+  .btn-sm {
+    background: rgba(30, 41, 59, 0.9); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-sm:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.18); }
+  .btn-admin-active {
+    border-color: var(--gold) !important;
+    color: var(--gold) !important;
+    background: rgba(180, 83, 9, 0.3) !important;
+  }
+
+  #action-bar {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: none; gap: 8px; z-index: 14; pointer-events: auto;
+    background: rgba(11, 19, 34, 0.92); border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 8px 10px; border-radius: 22px; backdrop-filter: blur(10px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  }
+  .act-btn {
+    background: rgba(24, 36, 56, 0.95); border: 1.5px solid rgba(56, 189, 248, 0.35);
+    color: #f8fafc; border-radius: 14px; padding: 8px 14px; min-width: 96px;
+    font-size: 12px; font-weight: 700; line-height: 1.28; text-align: center;
+    cursor: pointer; transition: all 0.14s ease;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .act-btn:hover { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; transform: translateY(-1px); }
+  .act-btn:active { transform: scale(0.97); }
+  .act-btn.strange {
+    border-color: #fbbf24; color: #fde68a; background: rgba(146, 64, 14, 0.45);
+  }
+  .act-btn.interact-ready {
+    border: 2px solid #fbbf24;
+    background: rgba(180, 83, 9, 0.35);
+    box-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+    color: #fff;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(4, 8, 18, 0.82);
+    backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center;
+    z-index: 30; padding: 16px;
+  }
+  .hidden { display: none !important; }
+  .card {
+    background: linear-gradient(165deg, rgba(17, 26, 46, 0.98), rgba(9, 14, 27, 0.98));
+    border: 1px solid var(--border); border-radius: 20px; padding: 26px;
+    max-width: 860px; width: 100%; max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.7), 0 0 40px rgba(56, 189, 248, 0.12);
+  }
+  .title-hero { text-align: center; max-width: 640px; }
+  .badge {
+    display: inline-block; padding: 5px 14px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4);
+    color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(32px, 5vw, 48px); font-weight: 800; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff 20%, #38bdf8 60%, #fbbf24 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .subtitle { color: var(--muted); font-size: 15px; line-height: 1.55; margin-bottom: 22px; }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #38bdf8); color: #04101f;
+    border: none; border-radius: 14px; padding: 13px 26px; font-size: 15px;
+    font-weight: 800; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(56, 189, 248, 0.5); }
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.85); color: var(--text);
+    border: 1px solid var(--border); border-radius: 14px; padding: 13px 20px;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+  .map-header {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .levels-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
+  }
+  .lvl-card {
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 14px; padding: 13px; cursor: pointer; transition: all 0.18s;
+    position: relative; overflow: hidden;
+  }
+  .lvl-card:hover:not(.locked) {
+    transform: translateY(-3px); border-color: var(--accent);
+    box-shadow: 0 10px 24px rgba(56, 189, 248, 0.2);
+  }
+  .lvl-card.locked { opacity: 0.48; cursor: not-allowed; }
+  .lvl-num { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; }
+  .lvl-name { font-size: 14px; font-weight: 700; margin: 4px 0; color: #fff; }
+  .lvl-topic { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .lvl-stars { margin-top: 8px; font-size: 13px; color: var(--gold); letter-spacing: 2px; }
+
+  .diff-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .diff-box {
+    background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; text-align: center; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .diff-box:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .diff-box h3 { font-size: 16px; margin-bottom: 6px; }
+  .diff-box p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .quiz-opt {
+    background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 12px; padding: 13px 16px; text-align: left; color: var(--text);
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .quiz-opt:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); }
+  .hint-box {
+    margin-top: 12px; padding: 10px 14px; border-radius: 10px;
+    background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35);
+    color: #fde68a; font-size: 12.5px;
+  }
+
+  #lore-toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(10, 18, 34, 0.95); border: 1px solid var(--accent);
+    border-radius: 14px; padding: 11px 20px; max-width: 640px; width: 92%;
+    z-index: 20; box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    display: none; text-align: center; pointer-events: none;
+  }
+  #lore-toast strong { color: var(--accent); display: block; font-size: 12px; text-transform: uppercase; margin-bottom: 3px; }
+  #lore-toast span { font-size: 13.5px; color: #e2e8f0; }
+
+  #touch-controls {
+    position: fixed; bottom: 84px; left: 14px; right: 14px;
+    display: none; justify-content: space-between; z-index: 15; pointer-events: none;
+  }
+  .touch-pad { display: flex; gap: 10px; pointer-events: auto; }
+  .t-btn {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(56, 189, 248, 0.45);
+    color: #fff; font-size: 18px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .t-btn:active { background: rgba(56, 189, 248, 0.35); }
+  @media (pointer: coarse) {
+    #touch-controls.active { display: flex; }
+  }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  th { color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+  input[type="text"], input[type="password"] {
+    background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
+    color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 14px; width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="hud-group">
+    <div class="pill"><span id="hud-level">World 1: Genesis Village</span></div>
+    <div class="pill"><span>HP</span> <span class="hearts" id="hud-hearts">❤️❤️❤️❤️❤️</span></div>
+    <div class="pill"><span>🪙</span> <span id="hud-coins">0</span></div>
+    <div class="pill"><span>💠</span> <span id="hud-frags">0/3</span></div>
+    <div class="pill" id="hud-key-pill" style="display:none; border-color:#fbbf24; color:#fbbf24;">🗝️ Boss Key</div>
+    <div class="pill" id="hud-strange-pill" style="display:none; border-color:#f59e0b; background:rgba(146,64,14,0.65); color:#fde68a;">🌀 Eldritch Power Active!</div>
+  </div>
+  <div class="hud-group">
+    <div class="pill" id="hud-weapon" style="font-size:12px; color:#7dd3fc;">🗡️ Blade Lv.1 | 🔫 Pulse Lv.1</div>
+    <button class="btn-sm" onclick="openWorldMap()">🗺️ Worlds</button>
+  </div>
+</div>
+
+<div id="action-bar">
+  <button class="act-btn" onclick="trySlash()">⚔️ Blade<br>Slash [J /<br>Left-Click]</button>
+  <button class="act-btn" id="btn-shoot" onclick="tryShoot()">🔫 Plasma<br>Shot [K /<br>Right-Click]</button>
+  <button class="act-btn" onclick="tryDash()">⚡<br>Dash<br>[Shift]</button>
+  <button class="act-btn" id="btn-interact" onclick="tryInteract()">🔓 Open<br>Chest /<br>Shrine [E]</button>
+</div>
+
+<div id="lore-toast">
+  <strong id="lore-title">Blockchain Lore</strong>
+  <span id="lore-text"></span>
+</div>
+
+<div id="touch-controls">
+  <div class="touch-pad">
+    <button class="t-btn" id="t-left">◀</button>
+    <button class="t-btn" id="t-right">▶</button>
+  </div>
+  <div class="touch-pad">
+    <button class="t-btn" id="t-slash">⚔️</button>
+    <button class="t-btn" id="t-shoot">🔫</button>
+    <button class="t-btn" id="t-jump">▲</button>
+  </div>
+</div>
+
+<div id="title-modal" class="overlay">
+  <div class="card title-hero">
+    <div class="badge">100% Pure Blockchain & Web3 Action-Platformer</div>
+    <h1>CHAIN QUEST</h1>
+    <p class="subtitle">
+      Sprint, double-jump, slash, and blast your way through <strong>20 distinct blockchain realms</strong>.
+      Decode consensus mechanisms, unlock disappearing treasure chests & healing shrines, answer the
+      <strong>Sorcerer Supreme's Mystic Riddle</strong> for Eldritch powers, and defeat every Protocol Guardian!
+    </p>
+    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn-primary" onclick="openWorldMap()">▶ Start Adventure</button>
+      <button class="btn-secondary" onclick="openLeaderboard()">🏆 Live Leaderboard</button>
+    </div>
+    <p style="margin-top:16px; font-size:12px; color:var(--muted);">
+      Move: <strong>A / D</strong> or <strong>Arrows</strong> • Jump: <strong>W / Space</strong> •
+      Attack: <strong>Left-Click / J</strong> (Blade) & <strong>Right-Click / K</strong> (Blaster) • Interact: <strong>E</strong>
+    </p>
+  </div>
+</div>
+
+<div id="map-modal" class="overlay hidden">
+  <div class="card">
+    <div class="map-header">
+      <div>
+        <h2 style="font-size:22px;">Select Blockchain Realm</h2>
+        <p style="font-size:12.5px; color:var(--muted);">
+          Total Stars: <strong id="total-stars" style="color:var(--gold);">0</strong> / 60 •
+          Coins: <strong id="total-coins" style="color:var(--emerald);">0</strong>
+          <span id="admin-badge" style="display:none; margin-left:8px; color:var(--gold); font-weight:700;">[👑 ADMIN UNLOCK ACTIVE]</span>
+        </p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-sm" id="admin-btn" onclick="openAdminModal()">🔑 Admin</button>
+        <button class="btn-sm" onclick="openLeaderboard()">🏆 Leaderboard</button>
+        <button class="btn-sm" onclick="openCertificate()">🎓 Certificate</button>
+      </div>
+    </div>
+    <div class="levels-grid" id="levels-grid"></div>
+  </div>
+</div>
+
+<div id="admin-modal" class="overlay hidden">
+  <div class="card" style="max-width:440px; text-align:center;">
+    <div class="badge" style="color:var(--gold); border-color:var(--gold);">Creator / Admin Authority</div>
+    <h2 style="font-size:22px; margin-bottom:8px;">Master Level Control</h2>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">
+      Only the game creator can unlock all 20 worlds simultaneously. Players must complete each level in order.
+    </p>
+    <div id="admin-locked-view">
+      <input type="password" id="admin-pass-input" placeholder="Enter Admin Passkey..." onkeydown="if(event.key==='Enter') verifyAdminKey()" />
+      <p id="admin-error" style="color:var(--crimson); font-size:12px; margin-top:8px; min-height:16px;"></p>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
+        <button class="btn-primary" onclick="verifyAdminKey()">Unlock All 20 Worlds</button>
+        <button class="btn-secondary" onclick="openWorldMap()">Cancel</button>
+      </div>
+    </div>
+    <div id="admin-unlocked-view" class="hidden">
+      <p style="color:var(--emerald); font-weight:700; font-size:14px; margin-bottom:16px;">
+        👑 Admin Authority Verified — All 20 Worlds are currently unlocked.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="btn-secondary" style="border-color:var(--crimson); color:var(--crimson);" onclick="revokeAdminUnlock()">🔒 Lock Back to Player Mode</button>
+        <button class="btn-primary" onclick="openWorldMap()">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="diff-modal" class="overlay hidden">
+  <div class="card" style="max-width:620px; text-align:center;">
+    <div class="badge" id="diff-world-badge">World 1</div>
+    <h2 id="diff-world-title" style="font-size:26px; margin-bottom:6px;">Genesis Village</h2>
+    <p id="diff-world-desc" style="color:var(--muted); font-size:13.5px;">Blocks, hashes, chains, decentralization</p>
+    <div class="diff-row">
+      <div class="diff-box" onclick="startLevel('easy')">
+        <h3 style="color:var(--emerald);">Easy</h3>
+        <p>6 Hearts • Slower foes • Concept hints included • Earn 1 ★</p>
+      </div>
+      <div class="diff-box" onclick="startLevel('intermediate')">
+        <h3 style="color:var(--accent);">Intermediate</h3>
+        <p>5 Hearts • Balanced foes • Standard questions • Earn 2 ★★</p>
+      </div>
+      <div class="diff-box" onclick="startLevel('hard')">
+        <h3 style="color:var(--crimson);">Hard</h3>
+        <p>4 Hearts • Ranged foes • Deep protocol questions • Earn 3 ★★★</p>
+      </div>
+    </div>
+    <button class="btn-sm" style="margin-top:18px;" onclick="openWorldMap()">← Back to Map</button>
+  </div>
+</div>
+
+<div id="quiz-modal" class="overlay hidden">
+  <div class="card" style="max-width:580px;">
+    <div class="badge" id="quiz-type-badge">Treasure Chest Lock</div>
+    <h3 id="quiz-question" style="font-size:18px; line-height:1.45; margin-top:4px;">Question text?</h3>
+    <div id="quiz-hint" class="hint-box hidden"></div>
+    <div class="quiz-options" id="quiz-options"></div>
+    <p id="quiz-feedback" style="margin-top:12px; font-size:13px; font-weight:700;"></p>
+  </div>
+</div>
+
+<div id="win-modal" class="overlay hidden">
+  <div class="card" style="max-width:500px; text-align:center;">
+    <div class="badge" style="color:var(--emerald); border-color:var(--emerald);">Realm Secured!</div>
+    <h2 id="win-title" style="font-size:28px; margin:6px 0;">World Cleared</h2>
+    <div id="win-stars" style="font-size:32px; color:var(--gold); margin:10px 0;">★★★</div>
+    <p id="win-stats" style="color:var(--muted); font-size:14px; margin-bottom:20px;"></p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn-primary" id="next-lvl-btn" onclick="goNextLevel()">Next World ▶</button>
+      <button class="btn-secondary" onclick="openWorldMap()">World Map</button>
+    </div>
+  </div>
+</div>
+
+<div id="lb-modal" class="overlay hidden">
+  <div class="card" style="max-width:600px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="font-size:22px;">🏆 Global Chain Quest Leaderboard</h2>
+      <button class="btn-sm" onclick="closeModals()">✕ Close</button>
+    </div>
+    <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+      Syncs with the Python FastAPI backend (<code>/api/leaderboard</code>) with automatic local fallback.
+    </p>
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <input type="text" id="player-name-input" placeholder="Enter your Explorer Name..." maxlength="24" />
+      <button class="btn-primary" style="white-space:nowrap; padding:10px 18px;" onclick="syncLeaderboard()">Sync Score</button>
+    </div>
+    <div id="lb-status" style="font-size:12px; color:var(--accent); margin-bottom:6px;"></div>
+    <table>
+      <thead>
+        <tr><th>Rank</th><th>Explorer</th><th>Stars</th><th>Coins</th><th>Worlds</th></tr>
+      </thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="cert-modal" class="overlay hidden">
+  <div class="card" style="max-width:680px; text-align:center; border:2px solid var(--gold);">
+    <div class="badge" style="color:var(--gold); border-color:var(--gold);">Blockchain & Web3 Mastery Certificate</div>
+    <h2 style="font-size:30px; margin:6px 0;">CHAIN QUEST GRAND CHAMPION</h2>
+    <p style="color:var(--muted); font-size:13px;">This certifies that</p>
+    <div style="max-width:340px; margin:12px auto;">
+      <input type="text" id="cert-name" placeholder="Type Your Full Name" style="text-align:center; font-size:18px; font-weight:700;" />
+    </div>
+    <p style="font-size:14px; line-height:1.6; color:#e2e8f0; margin:12px 0;">
+      has successfully traversed the decentralized realms of <strong>Chain Quest</strong>, mastering
+      Cryptography, Consensus Mechanisms, Smart Contracts, Layer-2 Rollups, Cross-Chain Bridges,
+      DeFi Protocols, and Zero-Knowledge Modular Architectures.
+    </p>
+    <p id="cert-summary" style="color:var(--gold); font-weight:700; font-size:14px; margin-bottom:18px;"></p>
+    <button class="btn-secondary" onclick="openWorldMap()">← Back to World Map</button>
+  </div>
+</div>
+
+<script>
+let isAdminUnlocked = sessionStorage.getItem("cq_admin_auth") === "true";
+
+function openAdminModal() {
+  closeModals();
+  document.getElementById("admin-error").textContent = "";
+  document.getElementById("admin-pass-input").value = "";
+  if (isAdminUnlocked) {
+    document.getElementById("admin-locked-view").classList.add("hidden");
+    document.getElementById("admin-unlocked-view").classList.remove("hidden");
+  } else {
+    document.getElementById("admin-locked-view").classList.remove("hidden");
+    document.getElementById("admin-unlocked-view").classList.add("hidden");
+  }
+  document.getElementById("admin-modal").classList.remove("hidden");
+  setTimeout(() => document.getElementById("admin-pass-input")?.focus(), 50);
+}
+
+async function verifyAdminKey() {
+  const val = document.getElementById("admin-pass-input").value.trim();
+  if (!val) return;
+  try {
+    const res = await fetch("/api/admin/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passkey: val })
+    });
+    if (res.ok) {
+      isAdminUnlocked = true;
+      sessionStorage.setItem("cq_admin_auth", "true");
+      openWorldMap();
+    } else {
+      document.getElementById("admin-error").textContent = "⛔ Invalid Admin Passkey. Access denied.";
+    }
+  } catch {
+    if (val === "CHAINADMIN2026") {
+      isAdminUnlocked = true;
+      sessionStorage.setItem("cq_admin_auth", "true");
+      openWorldMap();
+    } else {
+      document.getElementById("admin-error").textContent = "⛔ Invalid Admin Passkey. Access denied.";
+    }
+  }
+}
+
+function revokeAdminUnlock() {
+  isAdminUnlocked = false;
+  sessionStorage.removeItem("cq_admin_auth");
+  openWorldMap();
+}
+
+const WORLDS = [
+  { id:1,  name:"Genesis Village",        topic:"Blocks, hashes, chains & decentralization", sky:["#0f172a","#1e3a8a","#38bdf8"], ground:"#15803d", accent:"#38bdf8", boss:"Genesis Block Golem",
+    lore:["A blockchain links blocks together using cryptographic hashes.","Changing one block alters its hash and breaks the chain.","Decentralized nodes verify transactions without a central bank."],
+    qs:[
+      {q:"What links each block to the previous block in a blockchain?", opts:["Its cryptographic hash","A central bank password","An email receipt","A Wi-Fi router"], a:0, hint:"Think of a unique digital fingerprint generated from block data."},
+      {q:"Why is tampering with an old block immediately detected?", opts:["Its hash changes and breaks subsequent links","The screen turns red","Miners delete the internet","Coins expire after 1 hour"], a:0, hint:"Every block stores the previous block's fingerprint."},
+      {q:"What does decentralization mean in a blockchain network?", opts:["No single entity controls the ledger","Only one supercomputer stores data","Transactions require bank approval","All wallets share one password"], a:0, hint:"Control is distributed across many independent nodes."}
+    ]
+  },
+  { id:2,  name:"Key Forest",             topic:"Public/private keys & seed phrases", sky:["#052e16","#14532d","#34d399"], ground:"#166534", accent:"#34d399", boss:"Phishing Treant",
+    lore:["Your public key is like an account address anyone can send crypto to.","Your private key signs transactions—never share it with anyone.","A 12- or 24-word seed phrase backs up all keys in your wallet."],
+    qs:[
+      {q:"Which key must you NEVER share with anyone?", opts:["Private key / seed phrase","Public wallet address","Transaction hash","Block explorer URL"], a:0, hint:"Anyone with this key can spend all your funds."},
+      {q:"What is safe to share when receiving crypto from a friend?", opts:["Your public wallet address","Your 12-word recovery phrase","Your private signing key","Your hardware wallet PIN"], a:0, hint:"It acts like your public email or bank account number."},
+      {q:"What does a 12-word seed phrase allow you to do?", opts:["Restore your wallet and keys on a new device","Mine Bitcoin faster","Reverse confirmed transactions","Bypass gas fees"], a:0, hint:"It is the human-readable backup of your master key."}
+    ]
+  },
+  { id:3,  name:"Bitcoin Mountains",      topic:"Proof of Work, mining, halving & 21M cap", sky:["#1c1917","#78350f","#f59e0b"], ground:"#92400e", accent:"#fbbf24", boss:"Hashrate Titan",
+    lore:["Bitcoin miners compete using Proof of Work to add new blocks.","Every 4 years, the Bitcoin halving cuts block rewards in half.","Bitcoin has a hard supply cap of 21 million coins."],
+    qs:[
+      {q:"What is the maximum total supply of Bitcoin?", opts:["21 million BTC","100 billion BTC","Unlimited","1 million BTC"], a:0, hint:"Satoshi Nakamoto coded a fixed scarcity cap."},
+      {q:"What happens during a Bitcoin Halving?", opts:["Block mining rewards are cut by 50%","Half of all wallets are deleted","Transaction fees double automatically","Block times become 1 second"], a:0, hint:"It reduces the rate at which new BTC enters circulation."},
+      {q:"Which consensus mechanism secures the Bitcoin network?", opts:["Proof of Work (PoW)","Proof of Authority","Delegated Voting","Centralized SQL"], a:0, hint:"Miners expend computational energy to find valid nonces."}
+    ]
+  },
+  { id:4,  name:"Ethereum Citadel",       topic:"Smart contracts, gas & the EVM", sky:["#1e1b4b","#312e81","#818cf8"], ground:"#3730a3", accent:"#818cf8", boss:"EVM Archon",
+    lore:["Smart contracts are self-executing programs deployed on-chain.","Gas measures the computational effort required to run EVM operations.","Ethereum transitioned from Proof of Work to Proof of Stake in The Merge."],
+    qs:[
+      {q:"What is a smart contract?", opts:["Self-executing code stored on a blockchain","A PDF signed with a stylus","A bank wire form","A hardware wallet cable"], a:0, hint:"Code runs automatically when predefined conditions are met."},
+      {q:"Why do users pay 'gas' on Ethereum?", opts:["To compensate validators for computation and prevent spam","To buy physical fuel","To unlock seed phrases","To create new Bitcoin"], a:0, hint:"Every opcode executed by the EVM consumes computational resources."},
+      {q:"What does EVM stand for?", opts:["Ethereum Virtual Machine","Encrypted Value Manager","Electronic Validator Module","External Verification Mesh"], a:0, hint:"It is the runtime environment that executes smart contracts."}
+    ]
+  },
+  { id:5,  name:"Algorand Archipelago",   topic:"Pure Proof of Stake & instant finality", sky:["#042f2e","#115e59","#2dd4bf"], ground:"#0f766e", accent:"#2dd4bf", boss:"Forkless Leviathan",
+    lore:["Algorand uses Pure Proof of Stake (PPoS) with cryptographic sortition.","Blocks achieve immediate finality without soft forks.","Even 1 ALGO can participate in consensus selection."],
+    qs:[
+      {q:"What consensus protocol does Algorand use?", opts:["Pure Proof of Stake (PPoS)","Proof of Work","Proof of Elapsed Time","Proof of Space"], a:0, hint:"Randomly selects committees proportionally to stake."},
+      {q:"What is 'immediate finality' on Algorand?", opts:["Confirmed transactions cannot be forked or reversed","Transactions take 6 confirmations","Only banks can finalize blocks","Blocks happen once a day"], a:0, hint:"Once a block is written, it is permanently final."},
+      {q:"How does Algorand pick block proposers secretly?", opts:["Verifiable Random Functions (VRF)","Alphabetical order","Highest gas bid only","Manual admin vote"], a:0, hint:"Cryptographic sortition keeps proposers hidden until they act."}
+    ]
+  },
+  { id:6,  name:"Solana Desert",          topic:"Proof of History & high throughput", sky:["#2e1065","#6b21a8","#e879f9"], ground:"#701a75", accent:"#e879f9", boss:"Turbine Sandworm",
+    lore:["Solana pairs Proof of Stake with Proof of History (PoH) cryptographic clocks.","PoH timestamps transactions before consensus for parallel processing.","Sealevel allows thousands of smart contracts to run concurrently."],
+    qs:[
+      {q:"What innovation acts as a cryptographic clock on Solana?", opts:["Proof of History (PoH)","Proof of Burn","Sharded Beacon Chain","Lightning Channels"], a:0, hint:"It creates a verifiable sequence of timestamps using SHA-256."},
+      {q:"Why is Solana capable of high transaction throughput?", opts:["Parallel smart contract execution & PoH ordering","10-minute block intervals","Single-threaded execution","Centralized database tables"], a:0, hint:"Validators don't have to wait to agree on time ordering."},
+      {q:"What is the native token used for gas and staking on Solana?", opts:["SOL","ETH","ADA","DOT"], a:0, hint:"Named after the Solana network itself."}
+    ]
+  },
+  { id:7,  name:"Cardano Highlands",      topic:"Ouroboros PoS, eUTXO & peer-reviewed research", sky:["#0c4a6e","#0369a1","#7dd3fc"], ground:"#075985", accent:"#38bdf8", boss:"Ouroboros Hydra",
+    lore:["Cardano is built on peer-reviewed academic research.","Its Ouroboros protocol is a provably secure Proof of Stake system.","Cardano uses the Extended UTXO (eUTXO) accounting model."],
+    qs:[
+      {q:"What is the name of Cardano's Proof of Stake protocol?", opts:["Ouroboros","Tendermint","Avalanche","Casper"], a:0, hint:"Named after the ancient symbol of a serpent eating its tail."},
+      {q:"Which accounting model does Cardano extend from Bitcoin?", opts:["Extended UTXO (eUTXO)","Account-Balance only","Relational SQL","DAG Mempool"], a:0, hint:"Unspent Transaction Outputs enriched with smart contract data."},
+      {q:"How can ADA holders earn rewards without locking funds forever?", opts:["Delegating stake to a stake pool","Burning their private keys","Running ASIC miners","Sending ADA to an exchange"], a:0, hint:"Cardano staking is non-custodial and liquid."}
+    ]
+  },
+  { id:8,  name:"Polkadot Space Station", topic:"Relay Chain, Parachains & XCM", sky:["#1f1129","#831843","#f472b6"], ground:"#9d174d", accent:"#f472b6", boss:"Parachain Overlord",
+    lore:["Polkadot connects specialized blockchains called Parachains to a central Relay Chain.","Shared security protects all connected parachains simultaneously.","XCM enables cross-consensus messaging between parachains."],
+    qs:[
+      {q:"What are the custom blockchains connected to Polkadot's Relay Chain called?", opts:["Parachains","Side-tunnels","Sub-wallets","Lightning nodes"], a:0, hint:"They run in parallel alongside the main Relay Chain."},
+      {q:"What does Polkadot's Relay Chain provide to parachains?", opts:["Shared security and cross-chain consensus","Free fiat bank accounts","Centralized file storage","GPU cloud gaming"], a:0, hint:"Parachains inherit validator security from the hub."},
+      {q:"What format lets Polkadot parachains communicate with each other?", opts:["XCM (Cross-Consensus Messaging)","HTTP/1.1","SMTP","FTP"], a:0, hint:"Designed specifically for cross-consensus communication."}
+    ]
+  },
+  { id:9,  name:"Cosmos Skybridge",       topic:"App-chains, CometBFT & IBC", sky:["#090d16","#1e293b","#60a5fa"], ground:"#334155", accent:"#60a5fa", boss:"IBC Void Dragon",
+    lore:["Cosmos is the 'Internet of Blockchains' built with the Cosmos SDK.","IBC (Inter-Blockchain Communication) lets sovereign chains transfer tokens trustlessly.","Each Cosmos chain controls its own governance and validator set."],
+    qs:[
+      {q:"What protocol enables sovereign Cosmos chains to transfer assets trustlessly?", opts:["IBC (Inter-Blockchain Communication)","SWIFT","ERC-20","PoW Mining"], a:0, hint:"Light clients verify packet commitments across chains."},
+      {q:"What toolkit lets developers build custom app-specific chains in Cosmos?", opts:["Cosmos SDK","Solidity Remix","Bitcoin Core","MetaMask Snap"], a:0, hint:"Modular framework for sovereign blockchains."},
+      {q:"What is Cosmos often called?", opts:["The Internet of Blockchains","The World Computer","Digital Gold","Layer-0 Bitcoin"], a:0, hint:"Focuses on interconnected sovereign networks."}
+    ]
+  },
+  { id:10, name:"Avalanche Ice Peaks",    topic:"Subnets & sub-second Avalanche consensus", sky:["#082f49","#0e7490","#bae6fd"], ground:"#155e75", accent:"#7dd3fc", boss:"Sub-Zero Validator",
+    lore:["Avalanche uses repeated random sub-sampling for sub-second finality.","Avalanche has three primary chains: X-Chain, C-Chain, and P-Chain.","Subnets allow institutions and games to launch custom blockchains."],
+    qs:[
+      {q:"How does Avalanche achieve sub-second transaction finality?", opts:["Repeated random validator sub-sampling","Waiting 60 minutes","Centralized sequencer approval","Proof of Work mining"], a:0, hint:"Validators repeatedly poll small random subsets until confidence is reached."},
+      {q:"Which Avalanche chain runs EVM smart contracts?", opts:["C-Chain (Contract Chain)","X-Chain","Bitcoin Chain","Beacon Chain"], a:0, hint:"'C' stands for Contract."},
+      {q:"What are custom sovereign networks on Avalanche called?", opts:["Subnets","Channels","Shards","Rollups"], a:0, hint:"Subnetworks of validators validating specific blockchains."}
+    ]
+  },
+  { id:11, name:"Layer-2 Underground",    topic:"Optimistic Rollups, ZK-Rollups & Polygon", sky:["#18181b","#3f3f46","#a855f7"], ground:"#581c87", accent:"#c084fc", boss:"Sequencer Colossus",
+    lore:["Layer-2 rollups execute transactions off-chain and post compressed data to Layer-1.","Optimistic Rollups (Arbitrum, Optimism) use fraud proofs.","ZK-Rollups use cryptographic validity proofs for fast finality."],
+    qs:[
+      {q:"How do Layer-2 rollups scale Ethereum?", opts:["Batching transactions off-chain and settling proofs on L1","Increasing L1 block size to 100GB","Removing cryptography","Using central bank servers"], a:0, hint:"They inherit L1 security while executing cheaply off-chain."},
+      {q:"What proof mechanism do Arbitrum and Optimism rely on?", opts:["Fraud proofs (challenge period)","Proof of Work","Proof of Space","Manual audits"], a:0, hint:"Transactions are assumed valid unless challenged."},
+      {q:"What advantage do ZK-Rollups have over Optimistic Rollups?", opts:["Fast withdrawals via mathematical validity proofs","No math required","Zero smart contracts","7-day withdrawal wait"], a:0, hint:"Validity proofs verify correctness immediately on L1."}
+    ]
+  },
+  { id:12, name:"Payments Harbor",        topic:"Stellar & XRP cross-border settlement", sky:["#0c4a6e","#0284c7","#fde047"], ground:"#0369a1", accent:"#fde047", boss:"Remittance Kraken",
+    lore:["Stellar and XRP Ledger specialize in fast, low-cost cross-border payments.","Transactions settle in 3 to 5 seconds for fractions of a cent.","Consensus relies on trusted validator agreements rather than energy-heavy mining."],
+    qs:[
+      {q:"What primary use case are Stellar (XLM) and XRP Ledger built for?", opts:["Fast, low-cost cross-border payments","3D NFT gaming","GPU rendering","Proof of Work mining"], a:0, hint:"Replacing slow international wire transfers."},
+      {q:"How fast do transactions typically settle on Stellar and XRPL?", opts:["3 to 5 seconds","10 minutes","3 business days","1 hour"], a:0, hint:"Near-instant settlement for global remittances."},
+      {q:"Why are fees kept tiny on payment-focused ledgers?", opts:["To prevent spam while keeping micro-payments viable","To pay miners electricity bills","Because banks subsidize them","Fees are illegal"], a:0, hint:"A tiny fraction of a cent stops denial-of-service spam."}
+    ]
+  },
+  { id:13, name:"Move Lab",               topic:"Aptos, Sui, Move language & parallel execution", sky:["#064e3b","#047857","#6ee7b7"], ground:"#065f46", accent:"#34d399", boss:"Object-Model Chimera",
+    lore:["Aptos and Sui use the Move programming language designed for safe digital assets.","Move treats tokens as linear resources that cannot be accidentally duplicated.","Block-STM and object-centric models enable parallel transaction execution."],
+    qs:[
+      {q:"Which smart contract language powers both Aptos and Sui?", opts:["Move","Rust","Solidity","C++"], a:0, hint:"Originally created for Diem with resource-oriented safety."},
+      {q:"How does Move prevent accidental token duplication or loss?", opts:["Linear resource types enforced by the compiler","Manual database backups","Daily rollbacks","Centralized admin keys"], a:0, hint:"Resources can never be copied or implicitly discarded."},
+      {q:"How does Sui achieve ultra-low latency for simple transfers?", opts:["Bypassing global consensus for independent owned objects","Using 1-hour blocks","Running on a single server","Disabling signatures"], a:0, hint:"Owned objects only need Byzantine consistent broadcast."}
+    ]
+  },
+  { id:14, name:"Governance Island",      topic:"Tezos on-chain upgrades & Hedera Hashgraph", sky:["#1e1b4b","#4338ca","#38bdf8"], ground:"#312e81", accent:"#60a5fa", boss:"Hashgraph Sphinx",
+    lore:["Tezos upgrades itself smoothly through formal on-chain governance without hard forks.","Hedera uses a Hashgraph DAG with gossip-about-gossip and virtual voting.","Fair timestamp ordering prevents front-running on Hedera."],
+    qs:[
+      {q:"How does Tezos adopt protocol upgrades without contentious hard forks?", opts:["Self-amending on-chain governance","Shutting down for a week","Central CEO decree","Creating a brand-new coin every year"], a:0, hint:"Stakeholders vote directly on-chain to amend the protocol."},
+      {q:"What data structure does Hedera use instead of a linear blockchain?", opts:["Hashgraph (Directed Acyclic Graph)","Linked spreadsheet","Single SQL table","Tape drive"], a:0, hint:"Uses gossip-about-gossip and virtual voting."},
+      {q:"What is virtual voting in Hedera Hashgraph?", opts:["Nodes calculate votes locally from gossip history without extra vote traffic","Voting via email","Randomly guessing outcomes","Only one node votes"], a:0, hint:"Saves bandwidth because every node knows what others know."}
+    ]
+  },
+  { id:15, name:"Oracle Observatory",     topic:"Chainlink & decentralized off-chain data", sky:["#0f172a","#1d4ed8","#93c5fd"], ground:"#1e40af", accent:"#60a5fa", boss:"Data-Feed Cyclops",
+    lore:["Blockchains are isolated and cannot directly fetch real-world prices or weather.","Decentralized oracle networks like Chainlink aggregate off-chain data securely.","VRF (Verifiable Random Function) gives smart contracts provably fair randomness."],
+    qs:[
+      {q:"Why do smart contracts need blockchain oracles like Chainlink?", opts:["Blockchains cannot natively access external real-world data","To mine Bitcoin faster","To store private keys","To replace wallets"], a:0, hint:"Deterministic blockchains need external bridges for prices, sports, or weather."},
+      {q:"Why use a decentralized network of oracles instead of one data feed?", opts:["To eliminate single points of failure and data manipulation","Because one API is too fast","To increase gas costs","To hide block headers"], a:0, hint:"Multiple independent nodes aggregate and verify answers."},
+      {q:"What does Chainlink VRF provide to blockchain games?", opts:["Provably fair, tamper-proof randomness","Free ETH","Unlimited storage","Instant fiat loans"], a:0, hint:"Verifiable Random Function."}
+    ]
+  },
+  { id:16, name:"DeFi Dungeon",           topic:"DEXs, AMMs, liquidity pools & lending", sky:["#171717","#4c1d95","#10b981"], ground:"#065f46", accent:"#10b981", boss:"Flash-Loan Lich",
+    lore:["Decentralized Exchanges (DEXs) let users trade peer-to-peer via smart contracts.","Automated Market Makers (AMMs) use liquidity pools and formulas like x * y = k.","Over-collateralized lending protocols let users borrow without credit checks."],
+    qs:[
+      {q:"How do Automated Market Makers (AMMs) price tokens without order books?", opts:["Liquidity pools and mathematical pricing formulas (x * y = k)","A human broker sets prices","Government price caps","Random dice rolls"], a:0, hint:"Smart contracts hold pairs of tokens supplied by liquidity providers."},
+      {q:"What is 'impermanent loss' in a liquidity pool?", opts:["Value difference compared to simply holding tokens when prices diverge","Forgetting your password","A failed Wi-Fi connection","Losing a hardware wallet"], a:0, hint:"Occurs when token price ratios shift inside an AMM pool."},
+      {q:"What is a flash loan in DeFi?", opts:["An uncollateralized loan borrowed and repaid within one atomic transaction","A 30-year mortgage","A credit card swipe","A stolen private key"], a:0, hint:"If not repaid in the same transaction, the entire state reverts."}
+    ]
+  },
+  { id:17, name:"NFT & DAO Gallery",      topic:"ERC-721/1155 ownership & DAO governance", sky:["#2e1065","#9d174d","#fbbf24"], ground:"#701a75", accent:"#fbbf24", boss:"Quorum Curator",
+    lore:["NFTs (ERC-721) represent unique, verifiable digital ownership on-chain.","DAOs (Decentralized Autonomous Organizations) govern treasuries via token voting.","Soulbound tokens are non-transferable credentials tied to an identity."],
+    qs:[
+      {q:"What makes an NFT 'non-fungible'?", opts:["Each token has a unique ID and distinct metadata","Every token is identical like $1 bills","It cannot be stored in a wallet","It expires in 24 hours"], a:0, hint:"Unlike ETH or BTC, one NFT is not interchangeable 1:1 with another."},
+      {q:"How do DAOs make collective decisions?", opts:["Members submit proposals and vote on-chain with governance tokens","A single CEO decides everything","Bank managers approve changes","Coin flips"], a:0, hint:"Rules and treasury execution are encoded in smart contracts."},
+      {q:"Which Ethereum token standard is most common for unique 1-of-1 NFTs?", opts:["ERC-721","ERC-20","SHA-256","BIP-39"], a:0, hint:"ERC-20 is for fungible tokens; this is for non-fungible tokens."}
+    ]
+  },
+  { id:18, name:"Scam Swamp",             topic:"Rug pulls, phishing & address poisoning", sky:["#052e16","#365314","#a3e635"], ground:"#3f6212", accent:"#a3e635", boss:"Malicious Approver",
+    lore:["Never sign blind token approvals—malicious contracts can drain your wallet.","Address poisoning tricks users into copying look-alike addresses from history.","Hardware wallets keep private keys offline away from browser malware."],
+    qs:[
+      {q:"What happens if you sign an unlimited 'Approve' transaction on a phishing site?", opts:["The attacker's contract can drain those tokens from your wallet","You earn free staking rewards","Your gas fee is refunded","Nothing can ever move"], a:0, hint:"Token approvals grant spending permission to another address."},
+      {q:"How do you defend against 'address poisoning' attacks?", opts:["Verify the full address, not just the first and last 4 characters","Copy addresses blindly from recent spam transfers","Share your seed phrase with support","Disable 2FA"], a:0, hint:"Attackers generate vanity addresses matching your start and end characters."},
+      {q:"What is a 'rug pull' in crypto?", opts:["Developers abandon a project and drain liquidity funds","A hardware wallet firmware update","A Bitcoin halving event","Staking on Ethereum"], a:0, hint:"A common exit scam in unaudited liquidity pools."}
+    ]
+  },
+  { id:19, name:"Bridge Wars",            topic:"Cross-chain bridges, lock-and-mint & risks", sky:["#1e1b4b","#7f1d1d","#fb7185"], ground:"#881337", accent:"#fb7185", boss:"Multisig Phantom",
+    lore:["Cross-chain bridges let assets move between separate blockchains.","Lock-and-mint bridges lock tokens on Chain A and mint wrapped tokens on Chain B.","Bridges hold huge pooled reserves, making validator/key security critical."],
+    qs:[
+      {q:"How does a classic 'lock-and-mint' cross-chain bridge work?", opts:["Locks tokens on the source chain and mints wrapped equivalents on the destination","Emails a PDF to miners","Deletes tokens permanently","Converts crypto into paper checks"], a:0, hint:"Original collateral stays locked in a smart contract vault."},
+      {q:"Why have cross-chain bridges historically been prime targets for hackers?", opts:["They hold massive locked token reserves secured by complex verification logic","They have zero code","They only hold 1 cent","They run offline"], a:0, hint:"Large honeypots of locked collateral."},
+      {q:"What reduces trust assumptions in modern cross-chain bridges?", opts:["On-chain light clients and Zero-Knowledge proofs","A single admin password","Manual spreadsheets","Unverified multisigs"], a:0, hint:"Cryptographic verification instead of trusting a small committee."}
+    ]
+  },
+  { id:20, name:"ZK & Modular Citadel",   topic:"Zero-Knowledge Proofs, zk-SNARKs & Modular Stacks", sky:["#020617","#1e1b4b","#38bdf8"], ground:"#1e293b", accent:"#fbbf24", boss:"ZK-Prover Sovereign",
+    lore:["Zero-Knowledge Proofs prove a statement is true without revealing the secret data.","zk-SNARKs and zk-STARKs compress huge computations into tiny verifiable proofs.","Modular blockchains separate Execution, Settlement, Consensus, and Data Availability."],
+    qs:[
+      {q:"What does a Zero-Knowledge Proof (ZKP) allow a prover to do?", opts:["Prove a statement is valid without revealing underlying private inputs","Decrypt everyone's wallet","Mine blocks with zero electricity","Reverse Bitcoin transactions"], a:0, hint:"Zero knowledge of the secret is leaked to the verifier."},
+      {q:"What are the four core layers in a Modular Blockchain architecture?", opts:["Execution, Settlement, Consensus, and Data Availability","HTML, CSS, JS, and SQL","Mining, Printing, Banking, and Auditing","CPU, RAM, SSD, and GPU"], a:0, hint:"Separating execution rollups from DA and consensus boosts scalability."},
+      {q:"How do zk-STARKs differ from zk-SNARKs?", opts:["zk-STARKs require no trusted setup and are quantum-resistant","zk-STARKs cannot verify math","zk-STARKs are centralized","zk-STARKs only work for fiat"], a:0, hint:"Transparent setup using collision-resistant hash functions."}
+    ]
+  }
+];
+
+const SAVE_KEY = "chain_quest_v7_save";
+let saveData = JSON.parse(localStorage.getItem(SAVE_KEY) || "null") || {
+  unlocked: 1,
+  stars: {},
+  coins: 0,
+  playerName: ""
+};
+function persistSave() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+}
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener("resize", () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+const keys = {};
+window.addEventListener("keydown", e => {
+  if (e.ctrlKey && e.shiftKey && e.code === "KeyA") {
+    e.preventDefault();
+    openAdminModal();
+    return;
+  }
+  keys[e.code] = true;
+  if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code) && gameState === "playing") e.preventDefault();
+  if (gameState === "playing") {
+    if (e.code === "KeyW" || e.code === "ArrowUp" || e.code === "Space") tryJump();
+    if (e.code === "KeyJ" || e.code === "KeyZ") trySlash();
+    if (e.code === "KeyK" || e.code === "KeyX") tryShoot();
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight") tryDash();
+    if (e.code === "KeyE") tryInteract();
+  }
+});
+window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+canvas.addEventListener("mousedown", e => {
+  if (gameState !== "playing") return;
+  if (e.button === 0) trySlash();
+  if (e.button === 2) tryShoot();
+});
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+function bindTouch(id, downFn, upFn) {
+  const el = document.getElementById(id);
+  el.addEventListener("touchstart", e => { e.preventDefault(); downFn(); });
+  if (upFn) el.addEventListener("touchend", e => { e.preventDefault(); upFn(); });
+}
+bindTouch("t-left", () => keys["ArrowLeft"] = true, () => keys["ArrowLeft"] = false);
+bindTouch("t-right", () => keys["ArrowRight"] = true, () => keys["ArrowRight"] = false);
+bindTouch("t-jump", () => tryJump());
+bindTouch("t-slash", () => trySlash());
+bindTouch("t-shoot", () => tryShoot());
+
+let gameState = "title";
+let selectedWorldId = 1;
+let currentDiff = "easy";
+let currentWorld = WORLDS[0];
+let cameraX = 0;
+let screenShake = 0;
+let time = 0;
+
+let inRift = false;
+let savedMainState = null;
+let sorcerer = { x: 0, y: 0, timer: 0, shootCd: 0, assistsPlayer: false };
+
+let player = {};
+let platforms = [];
+let enemies = [];
+let chests = [];
+let shrines = [];
+let lores = [];
+let fragments = [];
+let pickups = [];
+let projectiles = [];
+let particles = [];
+let rifts = [];
+let boss = null;
+let exitPortal = null;
+
+function closeModals() {
+  document.querySelectorAll(".overlay").forEach(el => el.classList.add("hidden"));
+}
+
+function openWorldMap() {
+  gameState = "map";
+  closeModals();
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("action-bar").style.display = "none";
+  document.getElementById("touch-controls").classList.remove("active");
+  document.getElementById("map-modal").classList.remove("hidden");
+
+  const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
+  document.getElementById("total-stars").textContent = totalStars;
+  document.getElementById("total-coins").textContent = saveData.coins;
+
+  const adminBadge = document.getElementById("admin-badge");
+  const adminBtn = document.getElementById("admin-btn");
+  if (isAdminUnlocked) {
+    adminBadge.style.display = "inline";
+    adminBtn.textContent = "👑 Admin Active";
+    adminBtn.classList.add("btn-admin-active");
+  } else {
+    adminBadge.style.display = "none";
+    adminBtn.textContent = "🔑 Admin";
+    adminBtn.classList.remove("btn-admin-active");
+  }
+
+  const grid = document.getElementById("levels-grid");
+  grid.innerHTML = "";
+  WORLDS.forEach(w => {
+    const isUnlocked = isAdminUnlocked || w.id <= saveData.unlocked;
+    const st = saveData.stars[w.id] || 0;
+    const div = document.createElement("div");
+    div.className = "lvl-card" + (isUnlocked ? "" : " locked");
+    div.innerHTML = `
+      <div class="lvl-num">World ${w.id} ${!isUnlocked ? "🔒" : ""}</div>
+      <div class="lvl-name">${w.name}</div>
+      <div class="lvl-topic">${w.topic}</div>
+      <div class="lvl-stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>
+    `;
+    if (isUnlocked) {
+      div.onclick = () => openDifficultyModal(w.id);
+    }
+    grid.appendChild(div);
+  });
+}
+
+function openDifficultyModal(worldId) {
+  if (!isAdminUnlocked && worldId > saveData.unlocked) return;
+  selectedWorldId = worldId;
+  const w = WORLDS[worldId - 1];
+  closeModals();
+  document.getElementById("diff-world-badge").textContent = `World ${w.id} of 20`;
+  document.getElementById("diff-world-title").textContent = w.name;
+  document.getElementById("diff-world-desc").textContent = w.topic;
+  document.getElementById("diff-modal").classList.remove("hidden");
+}
+
+function goNextLevel() {
+  if (selectedWorldId < 20) {
+    openDifficultyModal(selectedWorldId + 1);
+  } else {
+    openCertificate();
+  }
+}
+
+function openCertificate() {
+  closeModals();
+  const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
+  document.getElementById("cert-name").value = saveData.playerName || "";
+  document.getElementById("cert-summary").textContent =
+    `Total Stars Earned: ${totalStars} / 60 ★  |  Treasury Coins: ${saveData.coins} 🪙`;
+  document.getElementById("cert-modal").classList.remove("hidden");
+}
+
+function startLevel(diff) {
+  currentDiff = diff;
+  currentWorld = WORLDS[selectedWorldId - 1];
+  closeModals();
+  document.getElementById("hud").style.display = "flex";
+  document.getElementById("action-bar").style.display = "flex";
+  document.getElementById("touch-controls").classList.add("active");
+  gameState = "playing";
+  inRift = false;
+  savedMainState = null;
+
+  const maxHp = diff === "easy" ? 6 : diff === "intermediate" ? 5 : 4;
+  player = {
+    x: 110, y: 260, w: 32, h: 58,
+    vx: 0, vy: 0, facing: 1,
+    hp: maxHp, maxHp: maxHp,
+    jumps: 0, maxJumps: 2,
+    onGround: false,
+    slashTimer: 0, shootCd: 0, dashTimer: 0, invuln: 0,
+    bladeLv: 1, gunLv: 1,
+    strangePower: false,
+    hasKey: false, frags: 0, runCycle: 0
+  };
+
+  buildMainWorld();
+  updateHUD();
+  showLore(`World ${currentWorld.id}: ${currentWorld.name}`, currentWorld.lore[0]);
+}
+
+function buildMainWorld() {
+  platforms = [];
+  enemies = [];
+  chests = [];
+  shrines = [];
+  lores = [];
+  fragments = [];
+  pickups = [];
+  projectiles = [];
+  particles = [];
+  rifts = [];
+
+  const groundY = Math.max(440, H - 110);
+
+  const segments = [
+    { x: 0, w: 780, y: groundY },
+    { x: 870, w: 680, y: groundY - 20 },
+    { x: 1650, w: 720, y: groundY },
+    { x: 2470, w: 1150, y: groundY - 10 }
+  ];
+  segments.forEach(s => platforms.push({ x: s.x, y: s.y, w: s.w, h: 240, type: "ground" }));
+
+  const floaters = [
+    { x: 320, y: groundY - 125, w: 170 },
+    { x: 560, y: groundY - 210, w: 160 },
+    { x: 960, y: groundY - 140, w: 180 },
+    { x: 1240, y: groundY - 230, w: 170 },
+    { x: 1760, y: groundY - 135, w: 190 },
+    { x: 2050, y: groundY - 220, w: 180 },
+    { x: 2620, y: groundY - 145, w: 180 }
+  ];
+  floaters.forEach(f => platforms.push({ x: f.x, y: f.y, w: f.w, h: 26, type: "floating" }));
+
+  lores = [
+    { x: 240, y: groundY - 56, idx: 0, read: false },
+    { x: 1120, y: groundY - 76, idx: 1, read: false },
+    { x: 1950, y: groundY - 56, idx: 2, read: false }
+  ];
+
+  fragments = [
+    { x: 620, y: groundY - 255, collected: false },
+    { x: 1310, y: groundY - 275, collected: false },
+    { x: 2120, y: groundY - 265, collected: false }
+  ];
+
+  chests = [
+    { x: 390, y: groundY - 163, w: 38, h: 38, qIdx: 0, guaranteeRift: false },
+    { x: 1290, y: groundY - 58, w: 38, h: 38, qIdx: 1, guaranteeRift: true },
+    { x: 2090, y: groundY - 258, w: 38, h: 38, qIdx: 2, guaranteeRift: false }
+  ];
+
+  shrines = [
+    { x: 1020, y: groundY - 186, w: 34, h: 46, qIdx: 1 },
+    { x: 2300, y: groundY - 46, w: 34, h: 46, qIdx: 2 }
+  ];
+
+  const speedMult = currentDiff === "easy" ? 0.65 : currentDiff === "intermediate" ? 0.85 : 1.05;
+  const enemySpots = [
+    { x: 520, y: groundY - 46, minX: 430, maxX: 740, kind: "crawler" },
+    { x: 1050, y: groundY - 66, minX: 900, maxX: 1480, kind: "drone" },
+    { x: 1420, y: groundY - 66, minX: 1150, maxX: 1510, kind: "phantom" },
+    { x: 1850, y: groundY - 46, minX: 1680, maxX: 2320, kind: "crawler" },
+    { x: 2220, y: groundY - 46, minX: 1950, maxX: 2340, kind: "drone" }
+  ];
+  if (currentDiff !== "easy") {
+    enemySpots.push({ x: 2680, y: groundY - 56, minX: 2520, maxX: 2900, kind: "phantom" });
+  }
+
+  enemySpots.forEach(e => {
+    enemies.push({
+      x: e.x, y: e.y, w: 34, h: 46,
+      vx: 62 * speedMult,
+      minX: e.minX, maxX: e.maxX,
+      hp: currentDiff === "hard" ? 3 : 2,
+      maxHp: currentDiff === "hard" ? 3 : 2,
+      kind: e.kind,
+      shootCd: 2.4,
+      hitFlash: 0,
+      stunTimer: 0
+    });
+  });
+
+  const bossHp = currentDiff === "easy" ? 10 : currentDiff === "intermediate" ? 15 : 22;
+  boss = {
+    x: 3120, y: groundY - 102, w: 68, h: 92,
+    vx: 58 * speedMult,
+    minX: 2820, maxX: 3380,
+    hp: bossHp, maxHp: bossHp,
+    shootCd: 1.9, hitFlash: 0, stunTimer: 0, defeated: false
+  };
+
+  exitPortal = { x: 3480, y: groundY - 96, w: 54, h: 86 };
+}
+
+function enterMysticRift() {
+  if (inRift) return;
+  inRift = true;
+  savedMainState = {
+    px: player.x, py: player.y,
+    platforms: [...platforms],
+    enemies: [...enemies],
+    chests: [...chests],
+    shrines: [...shrines],
+    lores: [...lores],
+    fragments: [...fragments],
+    pickups: [...pickups],
+    rifts: [...rifts],
+    boss: boss,
+    exitPortal: exitPortal
+  };
+
+  const floorY = Math.max(440, H - 110);
+  player.x = 140;
+  player.y = floorY - 80;
+  player.vx = 0;
+  player.vy = 0;
+  cameraX = 0;
+
+  sorcerer = { x: 250, y: floorY - 150, timer: 0, shootCd: 1.0, assistsPlayer: false };
+
+  platforms = [
+    { x: 0, y: floorY, w: 1650, h: 240, type: "astral" },
+    { x: 320, y: floorY - 130, w: 200, h: 24, type: "astral" },
+    { x: 640, y: floorY - 210, w: 220, h: 24, type: "astral" },
+    { x: 980, y: floorY - 130, w: 200, h: 24, type: "astral" }
+  ];
+  chests = [];
+  shrines = [];
+  lores = [];
+  fragments = [];
+  rifts = [];
+  boss = null;
+  projectiles = [];
+
+  pickups = [
+    { x: 400, y: floorY - 170, kind: "astral_shard" },
+    { x: 740, y: floorY - 250, kind: "astral_shard" },
+    { x: 1060, y: floorY - 170, kind: "astral_shard" }
+  ];
+
+  enemies = [
+    { x: 680, y: floorY - 56, w: 42, h: 56, vx: 58, minX: 520, maxX: 950, hp: 6, maxHp: 6, kind: "void_sentinel", shootCd: 2.1, hitFlash: 0, stunTimer: 0 },
+    { x: 1120, y: floorY - 56, w: 42, h: 56, vx: -58, minX: 920, maxX: 1320, hp: 6, maxHp: 6, kind: "void_sentinel", shootCd: 2.3, hitFlash: 0, stunTimer: 0 }
+  ];
+
+  exitPortal = { x: 1460, y: floorY - 96, w: 56, h: 88, isRiftReturn: true };
+  spawnBurst(player.x, player.y, "#fbbf24", 35);
+  updateHUD();
+  openStrangeQuiz();
+}
+
+function openStrangeQuiz() {
+  gameState = "quiz";
+  const qObj = currentWorld.qs[Math.floor(Math.random() * currentWorld.qs.length)];
+  activeQuiz = { kind: "strange", index: 0, qObj };
+
+  document.getElementById("quiz-type-badge").textContent = "🌀 Sorcerer Supreme Mystic Trial";
+  document.getElementById("quiz-question").textContent =
+    "Sorcerer Supreme: \"Answer wisely to channel the Eldritch Arts—or I shall fight beside you!\" — " + qObj.q;
+  document.getElementById("quiz-feedback").textContent = "";
+
+  const hintEl = document.getElementById("quiz-hint");
+  if (qObj.hint) {
+    hintEl.textContent = "🔮 Astral Whisper: " + qObj.hint;
+    hintEl.classList.remove("hidden");
+  } else {
+    hintEl.classList.add("hidden");
+  }
+
+  const indexedOpts = qObj.opts.map((text, idx) => ({ text, isCorrect: idx === qObj.a }));
+  indexedOpts.sort(() => Math.random() - 0.5);
+
+  const optsContainer = document.getElementById("quiz-options");
+  optsContainer.innerHTML = "";
+  indexedOpts.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.className = "quiz-opt";
+    btn.textContent = opt.text;
+    btn.onclick = () => handleStrangeAnswer(opt.isCorrect);
+    optsContainer.appendChild(btn);
+  });
+
+  document.getElementById("quiz-modal").classList.remove("hidden");
+}
+
+function handleStrangeAnswer(isCorrect) {
+  const fb = document.getElementById("quiz-feedback");
+  if (isCorrect) {
+    player.strangePower = true;
+    sorcerer.assistsPlayer = false;
+    fb.style.color = "var(--gold)";
+    fb.textContent = "✨ Worthy! You gained ELDRITCH MANDALA POWER! Blast & slash with golden mystic energy!";
+  } else {
+    player.strangePower = false;
+    sorcerer.assistsPlayer = true;
+    fb.style.color = "var(--accent)";
+    fb.textContent = "🌀 \"Let us fight together!\" The Sorcerer Supreme is flying beside you to blast the Void Sentinels!";
+  }
+  updateHUD();
+  setTimeout(() => {
+    closeModals();
+    gameState = "playing";
+  }, 1150);
+}
+
+function exitMysticRift() {
+  if (!inRift || !savedMainState) return;
+  inRift = false;
+  platforms = savedMainState.platforms;
+  enemies = savedMainState.enemies;
+  chests = savedMainState.chests;
+  shrines = savedMainState.shrines;
+  lores = savedMainState.lores;
+  fragments = savedMainState.fragments;
+  pickups = savedMainState.pickups;
+  rifts = savedMainState.rifts;
+  boss = savedMainState.boss;
+  exitPortal = savedMainState.exitPortal;
+  player.x = savedMainState.px;
+  player.y = savedMainState.py - 20;
+  player.vx = 0;
+  player.vy = 0;
+
+  player.hp = player.maxHp;
+  player.bladeLv = Math.min(3, player.bladeLv + 1);
+  player.gunLv = Math.min(3, player.gunLv + 1);
+  saveData.coins += 120;
+  persistSave();
+
+  spawnBurst(player.x, player.y, "#fbbf24", 45);
+  showLore("✨ Mystic Trial Complete!", "Full HP restored, Weapons Upgraded & +120 Bonus Coins!");
+  updateHUD();
+}
+
+function tryJump() {
+  if (player.jumps < player.maxJumps) {
+    player.vy = -530;
+    player.onGround = false;
+    player.jumps++;
+    spawnBurst(player.x + player.w / 2, player.y + player.h, player.strangePower ? "#fbbf24" : "#38bdf8", 10);
+  }
+}
+
+function tryDash() {
+  if (player.dashTimer <= 0) {
+    player.dashTimer = 0.22;
+    player.invuln = Math.max(player.invuln, 0.28);
+    player.vx = player.facing * 650;
+    spawnBurst(player.x + player.w / 2, player.y + player.h / 2, player.strangePower ? "#fbbf24" : "#7dd3fc", 12);
+  }
+}
+
+function trySlash() {
+  if (player.slashTimer > 0) return;
+  player.slashTimer = 0.28;
+  const reach = (player.strangePower ? 95 : 68) + player.bladeLv * 16;
+  const dmg = player.strangePower ? player.bladeLv + 2 : player.bladeLv + 1;
+  const hx = player.facing === 1 ? player.x + player.w - 6 : player.x - reach + 6;
+  const hy = player.y - 12;
+
+  enemies.forEach(en => {
+    if (rectsOverlap(hx, hy, reach, player.h + 24, en.x, en.y, en.w, en.h)) {
+      en.hp -= dmg;
+      en.hitFlash = 0.18;
+      en.stunTimer = 0.45;
+      en.x += player.facing * 36;
+      spawnBurst(en.x + en.w / 2, en.y + en.h / 2, player.strangePower ? "#fbbf24" : "#38bdf8", 16);
+    }
+  });
+  if (boss && !boss.defeated && rectsOverlap(hx, hy, reach, player.h + 24, boss.x, boss.y, boss.w, boss.h)) {
+    boss.hp -= dmg;
+    boss.hitFlash = 0.18;
+    boss.stunTimer = 0.3;
+    screenShake = 0.16;
+    spawnBurst(boss.x + boss.w / 2, boss.y + boss.h / 2, "#fbbf24", 20);
+  }
+}
+
+function tryShoot() {
+  if (player.shootCd > 0) return;
+  player.shootCd = player.strangePower ? 0.2 : (player.gunLv >= 2 ? 0.24 : 0.34);
+  const startX = player.facing === 1 ? player.x + player.w + 4 : player.x - 12;
+  const startY = player.y + 24;
+
+  if (player.strangePower) {
+    projectiles.push({ x: startX, y: startY, vx: player.facing * 680, vy: 0, fromPlayer: true, dmg: 3, color: "#fbbf24", isStrange: true });
+    projectiles.push({ x: startX, y: startY - 8, vx: player.facing * 650, vy: -85, fromPlayer: true, dmg: 2, color: "#f97316", isStrange: true });
+    projectiles.push({ x: startX, y: startY + 8, vx: player.facing * 650, vy: 85, fromPlayer: true, dmg: 2, color: "#f97316", isStrange: true });
+    return;
+  }
+
+  projectiles.push({ x: startX, y: startY, vx: player.facing * 620, vy: 0, fromPlayer: true, dmg: player.gunLv, color: "#38bdf8" });
+  if (player.gunLv >= 3) {
+    projectiles.push({ x: startX, y: startY - 6, vx: player.facing * 600, vy: -95, fromPlayer: true, dmg: 1, color: "#a78bfa" });
+    projectiles.push({ x: startX, y: startY + 6, vx: player.facing * 600, vy: 95, fromPlayer: true, dmg: 1, color: "#a78bfa" });
+  }
+}
+
+function isNearInteractable() {
+  for (let i = 0; i < chests.length; i++) {
+    const c = chests[i];
+    if (Math.hypot((player.x + 16) - (c.x + 19), (player.y + 28) - (c.y + 19)) < 85) return true;
+  }
+  for (let i = 0; i < shrines.length; i++) {
+    const s = shrines[i];
+    if (Math.hypot((player.x + 16) - (s.x + 17), (player.y + 28) - (s.y + 23)) < 85) return true;
+  }
+  for (let i = 0; i < rifts.length; i++) {
+    const r = rifts[i];
+    if (Math.hypot((player.x + 16) - r.x, (player.y + 28) - r.y) < 85) return true;
+  }
+  return false;
+}
+
+function tryInteract() {
+  for (let i = 0; i < chests.length; i++) {
+    const c = chests[i];
+    if (Math.hypot((player.x + 16) - (c.x + 19), (player.y + 28) - (c.y + 19)) < 85) {
+      openQuiz("chest", i);
+      return;
+    }
+  }
+  for (let i = 0; i < shrines.length; i++) {
+    const s = shrines[i];
+    if (Math.hypot((player.x + 16) - (s.x + 17), (player.y + 28) - (s.y + 23)) < 85) {
+      openQuiz("shrine", i);
+      return;
+    }
+  }
+  for (let i = 0; i < rifts.length; i++) {
+    const r = rifts[i];
+    if (Math.hypot((player.x + 16) - r.x, (player.y + 28) - r.y) < 85) {
+      enterMysticRift();
+      return;
+    }
+  }
+}
+
+let activeQuiz = null;
+
+function openQuiz(kind, index) {
+  gameState = "quiz";
+  const target = kind === "chest" ? chests[index] : shrines[index];
+  const qObj = currentWorld.qs[target.qIdx % currentWorld.qs.length];
+  activeQuiz = { kind, index, qObj };
+
+  document.getElementById("quiz-type-badge").textContent =
+    kind === "chest" ? "🔐 Encrypted Treasure Chest" : "💚 Restorative Healing Shrine";
+  document.getElementById("quiz-question").textContent = qObj.q;
+  document.getElementById("quiz-feedback").textContent = "";
+
+  const hintEl = document.getElementById("quiz-hint");
+  if (currentDiff === "easy" && qObj.hint) {
+    hintEl.textContent = "💡 Hint: " + qObj.hint;
+    hintEl.classList.remove("hidden");
+  } else {
+    hintEl.classList.add("hidden");
+  }
+
+  const indexedOpts = qObj.opts.map((text, idx) => ({ text, isCorrect: idx === qObj.a }));
+  indexedOpts.sort(() => Math.random() - 0.5);
+
+  const optsContainer = document.getElementById("quiz-options");
+  optsContainer.innerHTML = "";
+  indexedOpts.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.className = "quiz-opt";
+    btn.textContent = opt.text;
+    btn.onclick = () => handleQuizAnswer(opt.isCorrect);
+    optsContainer.appendChild(btn);
+  });
+
+  document.getElementById("quiz-modal").classList.remove("hidden");
+}
+
+function handleQuizAnswer(isCorrect) {
+  const fb = document.getElementById("quiz-feedback");
+  if (!isCorrect) {
+    const target = activeQuiz.kind === "chest" ? chests[activeQuiz.index] : shrines[activeQuiz.index];
+    if (target) target.qIdx = (target.qIdx + 1) % currentWorld.qs.length;
+    player.hp = Math.max(1, player.hp - 1);
+    updateHUD();
+    fb.style.color = "var(--crimson)";
+    fb.textContent = "✗ Incorrect! -1 HP. The lock rotated to a new question—try again!";
+    setTimeout(() => {
+      closeModals();
+      gameState = "playing";
+    }, 1050);
+    return;
+  }
+
+  fb.style.color = "var(--emerald)";
+  fb.textContent = "✓ Verified On-Chain! Claiming rewards...";
+
+  setTimeout(() => {
+    if (activeQuiz.kind === "chest") {
+      const c = chests[activeQuiz.index];
+      if (c) {
+        chests.splice(activeQuiz.index, 1);
+        spawnBurst(c.x + 19, c.y + 19, "#fbbf24", 32);
+
+        pickups.push({ x: c.x - 14, y: c.y - 10, kind: "coin" });
+        pickups.push({ x: c.x + 28, y: c.y - 10, kind: "coin" });
+        if (!player.hasKey && chests.length === 0) {
+          pickups.push({ x: c.x + 8, y: c.y - 24, kind: "key" });
+        } else {
+          const roll = Math.random();
+          if (roll < 0.45) pickups.push({ x: c.x + 8, y: c.y - 24, kind: "gun" });
+          else if (roll < 0.85) pickups.push({ x: c.x + 8, y: c.y - 24, kind: "blade" });
+          else pickups.push({ x: c.x + 8, y: c.y - 24, kind: "heal" });
+        }
+
+        if ((c.guaranteeRift || Math.random() < 0.3) && rifts.length === 0) {
+          rifts.push({ x: c.x + 85, y: c.y - 22, radius: 42 });
+          showLore("🌀 Mystic Rift Opened!", "A golden Eldritch portal appeared! Step inside to meet the Sorcerer Supreme.");
+        }
+      }
+    } else if (activeQuiz.kind === "shrine") {
+      const s = shrines[activeQuiz.index];
+      if (s) {
+        shrines.splice(activeQuiz.index, 1);
+        spawnBurst(s.x + 17, s.y + 23, "#34d399", 32);
+        player.hp = Math.min(player.maxHp, player.hp + 2);
+        saveData.coins += 25;
+        persistSave();
+        showLore("💚 Shrine Absorbed", "Restored +2 Hearts & +25 Coins! The shrine dissolved into pure energy.");
+      }
+    }
+    updateHUD();
+    closeModals();
+    gameState = "playing";
+  }, 650);
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastTime) / 1000);
+  lastTime = now;
+  time += dt;
+
+  if (gameState === "playing") update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+  if (player.slashTimer > 0) player.slashTimer -= dt;
+  if (player.shootCd > 0) player.shootCd -= dt;
+  if (player.invuln > 0) player.invuln -= dt;
+
+  const speed = 285;
+  if (player.dashTimer > 0) {
+    player.dashTimer -= dt;
+  } else {
+    let move = 0;
+    if (keys["ArrowLeft"] || keys["KeyA"]) move -= 1;
+    if (keys["ArrowRight"] || keys["KeyD"]) move += 1;
+    player.vx = move * speed;
+    if (move !== 0) {
+      player.facing = move;
+      player.runCycle += dt * 13;
+    } else {
+      player.runCycle = 0;
+    }
+  }
+
+  player.vy += 1280 * dt;
+  player.x += player.vx * dt;
+  player.y += player.vy * dt;
+  player.x = Math.max(10, player.x);
+
+  player.onGround = false;
+  for (const p of platforms) {
+    if (player.vy >= 0 &&
+        player.x + player.w - 6 > p.x &&
+        player.x + 6 < p.x + p.w &&
+        player.y + player.h >= p.y &&
+        player.y + player.h - player.vy * dt <= p.y + 18) {
+      player.y = p.y - player.h;
+      player.vy = 0;
+      player.onGround = true;
+      player.jumps = 0;
+    }
+  }
+
+  if (player.y > H + 120) {
+    player.x = Math.max(80, player.x - 160);
+    player.y = 180;
+    player.vy = 0;
+    damagePlayer(1);
+  }
+
+  const targetCam = Math.max(0, player.x - W * 0.34);
+  cameraX += (targetCam - cameraX) * Math.min(1, dt * 8);
+
+  const interactBtn = document.getElementById("btn-interact");
+  if (isNearInteractable()) {
+    interactBtn.classList.add("interact-ready");
+  } else {
+    interactBtn.classList.remove("interact-ready");
+  }
+
+  if (inRift) {
+    sorcerer.timer += dt * 3;
+    const targetSX = player.x - player.facing * 52;
+    const targetSY = player.y - 78 + Math.sin(sorcerer.timer) * 14;
+    sorcerer.x += (targetSX - sorcerer.x) * Math.min(1, dt * 5);
+    sorcerer.y += (targetSY - sorcerer.y) * Math.min(1, dt * 5);
+
+    if (sorcerer.assistsPlayer && enemies.length > 0) {
+      sorcerer.shootCd -= dt;
+      if (sorcerer.shootCd <= 0) {
+        sorcerer.shootCd = 0.85;
+        const targetEn = enemies[0];
+        const ang = Math.atan2((targetEn.y + 25) - sorcerer.y, (targetEn.x + 20) - sorcerer.x);
+        projectiles.push({
+          x: sorcerer.x, y: sorcerer.y,
+          vx: Math.cos(ang) * 580, vy: Math.sin(ang) * 580,
+          fromPlayer: true, dmg: 2, color: "#fbbf24", isStrange: true
+        });
+      }
+    }
+  }
+
+  lores.forEach(l => {
+    if (!l.read && Math.abs(player.x - l.x) < 55 && Math.abs(player.y - l.y) < 70) {
+      l.read = true;
+      showLore(`📜 Protocol Insight ${l.idx + 1}/3`, currentWorld.lore[l.idx]);
+    }
+  });
+
+  fragments.forEach(f => {
+    if (!f.collected && Math.hypot(player.x - f.x, player.y - f.y) < 48) {
+      f.collected = true;
+      player.frags++;
+      saveData.coins += 20;
+      persistSave();
+      spawnBurst(f.x, f.y, "#38bdf8", 22);
+      updateHUD();
+    }
+  });
+
+  for (let i = 0; i < rifts.length; i++) {
+    const r = rifts[i];
+    if (Math.hypot((player.x + 16) - r.x, (player.y + 28) - r.y) < 46) {
+      enterMysticRift();
+      break;
+    }
+  }
+
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const pk = pickups[i];
+    if (Math.hypot((player.x + 16) - pk.x, (player.y + 28) - pk.y) < 44) {
+      if (pk.kind === "coin") {
+        saveData.coins += 15;
+        persistSave();
+      } else if (pk.kind === "astral_shard") {
+        saveData.coins += 35;
+        persistSave();
+        showLore("💠 Astral Shard Collected", "+35 Bonus Coins!");
+      } else if (pk.kind === "gun") {
+        player.gunLv = Math.min(3, player.gunLv + 1);
+        showLore("🔫 Plasma Blaster Upgraded!", `Blaster reached Level ${player.gunLv}!`);
+      } else if (pk.kind === "blade") {
+        player.bladeLv = Math.min(3, player.bladeLv + 1);
+        showLore("🗡️ Cyber Blade Forged!", `Blade reached Level ${player.bladeLv}!`);
+      } else if (pk.kind === "heal") {
+        player.hp = Math.min(player.maxHp, player.hp + 2);
+      } else if (pk.kind === "key") {
+        player.hasKey = true;
+        showLore("🗝️ Boss Key Acquired!", "The Guardian Portal at the end of the realm can now be unlocked!");
+      }
+      spawnBurst(pk.x, pk.y, "#fbbf24", 14);
+      pickups.splice(i, 1);
+      updateHUD();
+    }
+  }
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const en = enemies[i];
+    if (en.hitFlash > 0) en.hitFlash -= dt;
+    if (en.stunTimer > 0) {
+      en.stunTimer -= dt;
+    } else {
+      en.x += en.vx * dt;
+      if (en.x < en.minX) { en.x = en.minX; en.vx = Math.abs(en.vx); }
+      if (en.x > en.maxX) { en.x = en.maxX; en.vx = -Math.abs(en.vx); }
+    }
+
+    if ((currentDiff === "hard" || en.kind === "void_sentinel") && en.stunTimer <= 0) {
+      en.shootCd -= dt;
+      if (en.shootCd <= 0 && Math.abs(player.x - en.x) < 460) {
+        en.shootCd = 2.5;
+        const dir = player.x < en.x ? -1 : 1;
+        projectiles.push({ x: en.x + 16, y: en.y + 22, vx: dir * 260, vy: 0, fromPlayer: false, dmg: 1, color: "#fb7185" });
+      }
+    }
+
+    if (player.slashTimer <= 0 && en.stunTimer <= 0 &&
+        rectsOverlap(player.x + 6, player.y + 6, player.w - 12, player.h - 12, en.x, en.y, en.w, en.h)) {
+      damagePlayer(1);
+    }
+
+    if (en.hp <= 0) {
+      saveData.coins += 15;
+      persistSave();
+      spawnBurst(en.x + 17, en.y + 23, "#fb7185", 22);
+      enemies.splice(i, 1);
+      updateHUD();
+    }
+  }
+
+  if (boss && !boss.defeated) {
+    if (boss.hitFlash > 0) boss.hitFlash -= dt;
+    if (boss.stunTimer > 0) {
+      boss.stunTimer -= dt;
+    } else {
+      boss.x += boss.vx * dt;
+      if (boss.x < boss.minX) { boss.x = boss.minX; boss.vx = Math.abs(boss.vx); }
+      if (boss.x > boss.maxX) { boss.x = boss.maxX; boss.vx = -Math.abs(boss.vx); }
+    }
+
+    boss.shootCd -= dt;
+    if (boss.shootCd <= 0 && Math.abs(player.x - boss.x) < 620) {
+      boss.shootCd = currentDiff === "easy" ? 2.3 : 1.65;
+      const dir = player.x < boss.x ? -1 : 1;
+      projectiles.push({ x: boss.x + 30, y: boss.y + 42, vx: dir * 290, vy: 0, fromPlayer: false, dmg: 1, color: "#f43f5e" });
+    }
+
+    if (player.slashTimer <= 0 && boss.stunTimer <= 0 &&
+        rectsOverlap(player.x + 4, player.y + 4, player.w - 8, player.h - 8, boss.x, boss.y, boss.w, boss.h)) {
+      damagePlayer(1);
+    }
+
+    if (boss.hp <= 0) {
+      boss.defeated = true;
+      player.hasKey = true;
+      saveData.coins += 100;
+      persistSave();
+      screenShake = 0.35;
+      spawnBurst(boss.x + 34, boss.y + 46, "#fbbf24", 48);
+      showLore(`🏆 ${currentWorld.boss} Defeated!`, "Step into the glowing Exit Portal to complete this world!");
+      updateHUD();
+    }
+  }
+
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.x += pr.vx * dt;
+    pr.y += pr.vy * dt;
+    let hit = false;
+
+    if (pr.fromPlayer) {
+      for (const en of enemies) {
+        if (rectsOverlap(pr.x - 8, pr.y - 8, 16, 16, en.x, en.y, en.w, en.h)) {
+          en.hp -= pr.dmg;
+          en.hitFlash = 0.16;
+          en.stunTimer = 0.25;
+          hit = true;
+          spawnBurst(pr.x, pr.y, pr.color, 12);
+          break;
+        }
+      }
+      if (!hit && boss && !boss.defeated && rectsOverlap(pr.x - 8, pr.y - 8, 16, 16, boss.x, boss.y, boss.w, boss.h)) {
+        boss.hp -= pr.dmg;
+        boss.hitFlash = 0.16;
+        hit = true;
+        spawnBurst(pr.x, pr.y, pr.color, 14);
+      }
+    } else {
+      if (rectsOverlap(pr.x - 6, pr.y - 6, 12, 12, player.x, player.y, player.w, player.h)) {
+        damagePlayer(1);
+        hit = true;
+      }
+    }
+
+    if (hit || Math.abs(pr.x - player.x) > 950) {
+      projectiles.splice(i, 1);
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  if (exitPortal && rectsOverlap(player.x, player.y, player.w, player.h, exitPortal.x, exitPortal.y, exitPortal.w, exitPortal.h)) {
+    if (inRift) {
+      if (enemies.length === 0) {
+        exitMysticRift();
+      } else {
+        showLore("🌀 Astral Seal Active", "Defeat the Void Sentinels before returning through the portal!");
+      }
+    } else if (boss && boss.defeated) {
+      completeLevel();
+    } else {
+      showLore("🔒 Portal Locked", `Defeat ${currentWorld.boss} guarding the citadel first!`);
+    }
+  }
+}
+
+function damagePlayer(amt) {
+  if (player.invuln > 0) return;
+  player.hp = Math.max(0, player.hp - amt);
+  player.invuln = 1.25;
+  screenShake = 0.2;
+  spawnBurst(player.x + 16, player.y + 28, "#fb7185", 16);
+  updateHUD();
+  if (player.hp <= 0) {
+    showLore("💫 Re-Syncing Node...", "Your health depleted—restarting realm!");
+    setTimeout(() => startLevel(currentDiff), 900);
+  }
+}
+
+function completeLevel() {
+  gameState = "win";
+  const earnedStars = currentDiff === "easy" ? 1 : currentDiff === "intermediate" ? 2 : 3;
+  saveData.stars[currentWorld.id] = Math.max(saveData.stars[currentWorld.id] || 0, earnedStars);
+  if (currentWorld.id >= saveData.unlocked && currentWorld.id < 20) {
+    saveData.unlocked = currentWorld.id + 1;
+  }
+  persistSave();
+
+  document.getElementById("win-title").textContent = `World ${currentWorld.id}: ${currentWorld.name}`;
+  document.getElementById("win-stars").textContent = "★".repeat(earnedStars) + "☆".repeat(3 - earnedStars);
+  document.getElementById("win-stats").textContent =
+    `Fragments Collected: ${player.frags}/3  •  Total Treasury Coins: ${saveData.coins}`;
+  document.getElementById("next-lvl-btn").textContent =
+    currentWorld.id < 20 ? `World ${currentWorld.id + 1} ▶` : "🎓 View Certificate";
+  document.getElementById("win-modal").classList.remove("hidden");
+}
+
+function render() {
+  ctx.save();
+  if (screenShake > 0) {
+    ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+  }
+
+  const sky = inRift ? ["#090514", "#2e1065", "#78350f"] : currentWorld.sky;
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, sky[0]);
+  grad.addColorStop(0.55, sky[1]);
+  grad.addColorStop(1, sky[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const orbX = W * 0.76 - (cameraX * 0.04) % W;
+  const orbY = H * 0.22;
+  const glow = ctx.createRadialGradient(orbX, orbY, 12, orbX, orbY, 240);
+  glow.addColorStop(0, "rgba(255, 250, 220, 0.55)");
+  glow.addColorStop(0.4, "rgba(56, 189, 248, 0.14)");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
+  for (let r = 0; r < 4; r++) {
+    ctx.beginPath();
+    const rx = (r * 340 - cameraX * 0.08 + W * 2) % (W + 300) - 150;
+    ctx.moveTo(rx, 0);
+    ctx.lineTo(rx + 110, 0);
+    ctx.lineTo(rx + 290, H);
+    ctx.lineTo(rx + 150, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  drawParallaxMountains(0.14, H * 0.52, "rgba(7, 12, 26, 0.55)", 150);
+  drawParallaxMountains(0.28, H * 0.64, "rgba(11, 19, 38, 0.78)", 110);
+
+  if (gameState === "title") {
+    ctx.restore();
+    return;
+  }
+
+  ctx.translate(-cameraX, 0);
+
+  for (const p of platforms) {
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(p.x + 6, p.y + 8, p.w, p.h);
+
+    const pGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+    pGrad.addColorStop(0, inRift ? "#3b0764" : "#1e293b");
+    pGrad.addColorStop(1, "#090d16");
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+
+    ctx.fillStyle = inRift ? "#f59e0b" : currentWorld.ground;
+    ctx.fillRect(p.x, p.y, p.w, 10);
+    ctx.fillStyle = inRift ? "#fde68a" : currentWorld.accent;
+    ctx.fillRect(p.x, p.y, p.w, 3);
+  }
+
+  for (const l of lores) {
+    ctx.fillStyle = l.read ? "#475569" : "#38bdf8";
+    ctx.fillRect(l.x - 10, l.y, 20, 56);
+    ctx.beginPath();
+    ctx.arc(l.x, l.y - 8, 8 + Math.sin(time * 4) * 2, 0, Math.PI * 2);
+    ctx.fillStyle = l.read ? "#64748b" : "#7dd3fc";
+    ctx.fill();
+  }
+
+  for (const f of fragments) {
+    if (f.collected) continue;
+    const fy = f.y + Math.sin(time * 4 + f.x) * 6;
+    ctx.save();
+    ctx.translate(f.x, fy);
+    ctx.rotate(time * 1.5);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(-11, -11, 22, 22);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-11, -11, 22, 22);
+    ctx.restore();
+  }
+
+  for (const c of chests) {
+    ctx.fillStyle = "#92400e";
+    ctx.fillRect(c.x, c.y + 10, c.w, c.h - 10);
+    ctx.fillStyle = "#d97706";
+    ctx.fillRect(c.x - 2, c.y, c.w + 4, 14);
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(c.x, c.y, c.w, c.h);
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillText("[E] QUIZ", c.x - 4, c.y - 8);
+  }
+
+  for (const s of shrines) {
+    ctx.fillStyle = "#065f46";
+    ctx.fillRect(s.x, s.y + 12, s.w, s.h - 12);
+    ctx.beginPath();
+    ctx.arc(s.x + s.w / 2, s.y + 8, 13 + Math.sin(time * 5) * 2, 0, Math.PI * 2);
+    ctx.fillStyle = "#34d399";
+    ctx.fill();
+    ctx.fillStyle = "#a7f3d0";
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillText("[E] HEAL", s.x - 6, s.y - 10);
+  }
+
+  for (const r of rifts) {
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    for (let ring = 0; ring < 3; ring++) {
+      ctx.rotate(time * (ring % 2 === 0 ? 2.2 : -2.2));
+      ctx.strokeStyle = ring === 0 ? "#fbbf24" : "#f97316";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-26 + ring * 4, -26 + ring * 4, 52 - ring * 8, 52 - ring * 8);
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(251, 191, 36, 0.25)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (const pk of pickups) {
+    const py = pk.y + Math.sin(time * 5 + pk.x) * 4;
+    ctx.font = "22px sans-serif";
+    const icon = pk.kind === "coin" ? "🪙" : pk.kind === "astral_shard" ? "💠" :
+                 pk.kind === "gun" ? "🔫" : pk.kind === "blade" ? "🗡️" :
+                 pk.kind === "key" ? "🗝️" : "❤️";
+    ctx.fillText(icon, pk.x - 10, py + 8);
+  }
+
+  if (exitPortal) {
+    const px = exitPortal.x + exitPortal.w / 2;
+    const py = exitPortal.y + exitPortal.h / 2;
+    const pGrad = ctx.createRadialGradient(px, py, 6, px, py, 48);
+    pGrad.addColorStop(0, "#ffffff");
+    pGrad.addColorStop(0.45, inRift ? "#fbbf24" : currentWorld.accent);
+    pGrad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.ellipse(px, py, 34, 48, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const en of enemies) {
+    drawGroundShadow(en.x + en.w / 2, en.y + en.h, 22);
+    ctx.fillStyle = en.hitFlash > 0 ? "#ffffff" : (en.kind === "void_sentinel" ? "#a855f7" : "#f43f5e");
+    ctx.beginPath();
+    ctx.roundRect(en.x, en.y, en.w, en.h, 10);
+    ctx.fill();
+    ctx.fillStyle = "#fef08a";
+    ctx.fillRect(en.x + 7, en.y + 12, 7, 5);
+    ctx.fillRect(en.x + 20, en.y + 12, 7, 5);
+
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(en.x, en.y - 10, en.w, 4);
+    ctx.fillStyle = "#fb7185";
+    ctx.fillRect(en.x, en.y - 10, en.w * Math.max(0, en.hp / en.maxHp), 4);
+  }
+
+  if (boss && !boss.defeated) {
+    drawGroundShadow(boss.x + boss.w / 2, boss.y + boss.h, 46);
+    ctx.fillStyle = boss.hitFlash > 0 ? "#ffffff" : "#be123c";
+    ctx.beginPath();
+    ctx.roundRect(boss.x, boss.y, boss.w, boss.h, 16);
+    ctx.fill();
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(boss.x - 10, boss.y - 22, boss.w + 20, 8);
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(boss.x - 10, boss.y - 22, (boss.w + 20) * (boss.hp / boss.maxHp), 8);
+  }
+
+  if (inRift) {
+    drawSorcererSupreme(sorcerer.x, sorcerer.y);
+  }
+
+  drawHero();
+
+  for (const pr of projectiles) {
+    if (pr.isStrange) {
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
+      ctx.rotate(time * 12);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(-8, -8, 16, 16);
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = pr.color;
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  for (const pt of particles) {
+    ctx.globalAlpha = Math.max(0, pt.life * 2);
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(pt.x, pt.y, 5, 5);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+function drawParallaxMountains(factor, baseY, color, amp) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let sx = -100; sx <= W + 200; sx += 120) {
+    const wx = sx + cameraX * factor;
+    const peak = baseY - Math.abs(Math.sin(wx * 0.0022)) * amp - Math.cos(wx * 0.0051) * (amp * 0.4);
+    ctx.lineTo(sx, peak);
+  }
+  ctx.lineTo(W + 200, H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawGroundShadow(cx, cy, rx) {
+  ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSorcererSupreme(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * 28, 6);
+    ctx.rotate(time * 4 * side);
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-10, -10, 20, 20);
+    ctx.rotate(Math.PI / 4);
+    ctx.strokeRect(-10, -10, 20, 20);
+    ctx.restore();
+  }
+
+  const capeWave = Math.sin(time * 6) * 6;
+  ctx.fillStyle = "#991b1b";
+  ctx.beginPath();
+  ctx.moveTo(-16, -14);
+  ctx.lineTo(16, -14);
+  ctx.lineTo(24 + capeWave, 36);
+  ctx.lineTo(-24 + capeWave, 36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#fbbf24";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#b91c1c";
+  ctx.beginPath();
+  ctx.moveTo(-14, -14);
+  ctx.lineTo(-18, -26);
+  ctx.lineTo(0, -16);
+  ctx.lineTo(18, -26);
+  ctx.lineTo(14, -14);
+  ctx.fill();
+
+  ctx.fillStyle = "#1e3a8a";
+  ctx.fillRect(-10, -14, 20, 32);
+  ctx.fillStyle = "#93c5fd";
+  ctx.fillRect(-7, -10, 4, 14);
+  ctx.fillRect(3, -10, 4, 14);
+
+  ctx.beginPath();
+  ctx.arc(0, -8, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#34d399";
+  ctx.fill();
+
+  ctx.fillStyle = "#fed7aa";
+  ctx.beginPath();
+  ctx.arc(0, -22, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#1f2937";
+  ctx.fillRect(-8, -30, 16, 6);
+
+  ctx.restore();
+}
+
+function drawHero() {
+  if (player.invuln > 0 && Math.floor(time * 18) % 2 === 0) return;
+  const cx = player.x + player.w / 2;
+  const cy = player.y;
+  if (player.onGround) drawGroundShadow(cx, player.y + player.h, 18);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(player.facing, 1);
+
+  const swing = Math.sin(player.runCycle) * 11;
+
+  ctx.strokeStyle = player.strangePower ? "#fbbf24" : "#38bdf8";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-4, 18);
+  ctx.quadraticCurveTo(-22, 16 + Math.sin(time * 10) * 5, -32, 24);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-4, 38); ctx.lineTo(-4 + swing, 56);
+  ctx.moveTo(4, 38);  ctx.lineTo(4 - swing, 56);
+  ctx.stroke();
+
+  ctx.fillStyle = player.strangePower ? "#991b1b" : "#0284c7";
+  ctx.beginPath();
+  ctx.roundRect(-11, 16, 22, 24, 6);
+  ctx.fill();
+
+  ctx.fillStyle = "#fed7aa";
+  ctx.beginPath();
+  ctx.arc(0, 8, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.arc(-1, 5, 9.5, Math.PI, Math.PI * 2.15);
+  ctx.fill();
+
+  if (player.strangePower) {
+    ctx.save();
+    ctx.translate(16, 26);
+    ctx.rotate(time * 6);
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-11, -11, 22, 22);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.translate(12, 28);
+    ctx.rotate(player.slashTimer > 0 ? 1.1 : -0.45);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(-2, -3, 8, 6);
+    ctx.fillStyle = player.bladeLv >= 2 ? "#fbbf24" : "#38bdf8";
+    ctx.fillRect(6, -2, 24 + player.bladeLv * 5, 4);
+    ctx.restore();
+  }
+
+  if (player.slashTimer > 0) {
+    ctx.strokeStyle = player.strangePower ? "#fbbf24" : (player.bladeLv >= 2 ? "#fde047" : "#38bdf8");
+    ctx.lineWidth = player.strangePower ? 8 : 5;
+    ctx.beginPath();
+    ctx.arc(14, 26, (player.strangePower ? 54 : 38) + player.bladeLv * 8, -1.0, 1.0);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+function spawnBurst(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 60 + Math.random() * 210;
+    particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, color, life: 0.45 });
+  }
+}
+
+let loreTimer = null;
+function showLore(title, text) {
+  const el = document.getElementById("lore-toast");
+  document.getElementById("lore-title").textContent = title;
+  document.getElementById("lore-text").textContent = text;
+  el.style.display = "block";
+  clearTimeout(loreTimer);
+  loreTimer = setTimeout(() => { el.style.display = "none"; }, 4200);
+}
+
+function updateHUD() {
+  document.getElementById("hud-level").textContent = `World ${currentWorld.id}: ${currentWorld.name}`;
+  document.getElementById("hud-hearts").textContent =
+    "❤️".repeat(player.hp) + "🖤".repeat(Math.max(0, player.maxHp - player.hp));
+  document.getElementById("hud-coins").textContent = saveData.coins;
+  document.getElementById("hud-frags").textContent = `${player.frags}/3`;
+  document.getElementById("hud-key-pill").style.display = player.hasKey ? "flex" : "none";
+  document.getElementById("hud-strange-pill").style.display = player.strangePower ? "flex" : "none";
+  document.getElementById("hud-weapon").textContent = player.strangePower
+    ? "🌀 Eldritch Mandala Power"
+    : `🗡️ Blade Lv.${player.bladeLv} | 🔫 Pulse Lv.${player.gunLv}`;
+
+  const shootBtn = document.getElementById("btn-shoot");
+  if (player.strangePower) {
+    shootBtn.innerHTML = "🌀 Eldritch<br>Blast [K /<br>Right-Click]";
+    shootBtn.classList.add("strange");
+  } else {
+    shootBtn.innerHTML = "🔫 Plasma<br>Shot [K /<br>Right-Click]";
+    shootBtn.classList.remove("strange");
+  }
+}
+
+async function openLeaderboard() {
+  closeModals();
+  document.getElementById("lb-modal").classList.remove("hidden");
+  document.getElementById("player-name-input").value = saveData.playerName || "";
+  await fetchLeaderboard();
+}
+
+async function fetchLeaderboard() {
+  const status = document.getElementById("lb-status");
+  try {
+    const res = await fetch("/api/leaderboard");
+    if (!res.ok) throw new Error("Offline");
+    const data = await res.json();
+    status.textContent = "🟢 Connected to Python FastAPI Backend";
+    renderLeaderboardRows(data.leaderboard || []);
+  } catch {
+    status.textContent = "🟡 Local Preview Mode";
+    const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
+    renderLeaderboardRows([
+      { name: saveData.playerName || "You (Local)", stars: totalStars, coins: saveData.coins, levels: Object.keys(saveData.stars).length },
+      { name: "Satoshi_Runner", stars: 60, coins: 1450, levels: 20 },
+      { name: "Vitalik_Validator", stars: 54, coins: 1180, levels: 18 }
+    ]);
+  }
+}
+
+async function syncLeaderboard() {
+  const name = document.getElementById("player-name-input").value.trim() || "Explorer";
+  saveData.playerName = name;
+  persistSave();
+  const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
+  const payload = { name, stars: totalStars, coins: saveData.coins, levels: Object.keys(saveData.stars).length };
+
+  try {
+    const res = await fetch("/api/leaderboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error("Offline");
+    const data = await res.json();
+    document.getElementById("lb-status").textContent = "✅ Score synced to Python FastAPI backend!";
+    renderLeaderboardRows(data.leaderboard || []);
+  } catch {
+    await fetchLeaderboard();
+  }
+}
+
+function renderLeaderboardRows(rows) {
+  const tbody = document.getElementById("lb-body");
+  tbody.innerHTML = rows.map((r, i) => `
+    <tr>
+      <td>#${i + 1}</td>
+      <td><strong>${r.name}</strong></td>
+      <td style="color:var(--gold);">${r.stars} ★</td>
+      <td style="color:var(--emerald);">${r.coins} 🪙</td>
+      <td>${r.levels}/20</td>
+    </tr>
+  `).join("");
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
