@@ -2850,27 +2850,40 @@ requestAnimationFrame(loop);
   let keyBuffer = "";
   let keyTimer = null;
 
-  // 1. Hide the visible "Admin" button from regular players without breaking its modal
   function hideAdminButtons() {
     document.querySelectorAll("button, a, [role='button']").forEach((btn) => {
       const txt = (btn.textContent || "").trim();
-      if (/^(🔑\s*)?Admin$/i.test(txt)) {
+      if (/^(👑\s*)?Admin$/i.test(txt)) {
         btn.setAttribute("data-cq-hidden-admin", "1");
         btn.style.setProperty("display", "none", "important");
       }
     });
   }
 
-  // 2. Open the game's existing Master Level Control modal cleanly
+  function unlockAllWorldsState() {
+    try {
+      window.maxUnlockedWorld = 20;
+      window.unlockedWorlds = 20;
+      localStorage.setItem("chain_quest_unlocked_worlds", "20");
+      for (let w = 1; w <= 20; w++) {
+        localStorage.setItem("chain_quest_world_" + w + "_unlocked", "true");
+      }
+    } catch (_) {}
+    const fnNames = ["unlockAllWorlds", "unlockAllLevels", "setAllWorldsUnlocked", "renderWorlds", "renderWorldSelect", "updateWorldSelect"];
+    for (const fn of fnNames) {
+      if (typeof window[fn] === "function") {
+        try { window[fn](20); } catch (_) { try { window[fn](); } catch (__) {} }
+      }
+    }
+  }
+
   function openMasterLevelModal() {
     hideAdminButtons();
-    // Try clicking the hidden Admin button first (triggers the game's exact native handler!)
     const nativeAdminBtn = document.querySelector("[data-cq-hidden-admin='1']");
     if (nativeAdminBtn) {
       nativeAdminBtn.click();
       return;
     }
-    // Fallback: show modal by ID/text if present
     const modal = Array.from(document.querySelectorAll("div, section")).find((el) =>
       /Master Level Control/i.test(el.textContent || "") && el.querySelector("input")
     );
@@ -2881,29 +2894,63 @@ requestAnimationFrame(loop);
     }
   }
 
-  // 3. Ensure "THUNDERBOLT" ALWAYS succeeds on Master Level Control ("Unlock All 20 Worlds")
-  function hookMasterUnlockSubmit() {
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-      if (/Unlock All 20 Worlds/i.test((btn.textContent || "").trim())) {
-        const modal = btn.closest("div");
-        const input = modal ? modal.querySelector("input") : document.querySelector("input[placeholder*='Passkey' i]");
-        if (input && input.value.trim().toUpperCase() === PASSKEY) {
-          // Normalize input value to uppercase "THUNDERBOLT" before native handler runs
-          input.value = PASSKEY;
-          // Also unlock all 20 worlds in state/localStorage as a guarantee
-          try {
-            window.maxUnlockedWorld = 20;
-            window.unlockedWorlds = 20;
-            localStorage.setItem("chain_quest_unlocked_worlds", "20");
-          } catch (_) {}
-        }
-      }
-    }, true);
+  function isThunderboltInput(el) {
+    if (!el || el.tagName !== "INPUT") return false;
+    return el.value.trim().toUpperCase() === PASSKEY;
   }
 
-  // 4. Trigger Master Level Control ONLY when pressing '2' then '3' (desktop)
+  function handleThunderboltSubmit(inputEl) {
+    if (!isThunderboltInput(inputEl)) return false;
+    inputEl.value = PASSKEY;
+    unlockAllWorldsState();
+
+    // Hide any "Invalid Admin Passkey" error message if shown
+    document.querySelectorAll("div, p, span").forEach((el) => {
+      if (/Invalid Admin Passkey/i.test(el.textContent || "") && el.children.length === 0) {
+        el.style.display = "none";
+      }
+    });
+
+    // Close Master Level Control modal cleanly after unlocking
+    setTimeout(() => {
+      unlockAllWorldsState();
+      const card = Array.from(document.querySelectorAll("div, section")).find((el) =>
+        /Master Level Control/i.test(el.textContent || "") && el.querySelector("input")
+      );
+      if (card) {
+        const modal = card.closest("[style*='fixed'], [class*='modal'], [id*='modal']") || card;
+        if (modal && modal !== document.body) {
+          modal.style.display = "none";
+        }
+      }
+    }, 80);
+    return true;
+  }
+
+  // Catch Enter key in passkey input
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") {
+      const box = e.target.closest("div, section");
+      if (box && /Master Level Control|Passkey/i.test(box.textContent || "")) {
+        handleThunderboltSubmit(e.target);
+      }
+    }
+  }, true);
+
+  // Catch any button click inside Master Level Control modal
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const box = btn.closest("div, section");
+    if (box && /Master Level Control/i.test(box.textContent || "")) {
+      const inp = box.querySelector("input");
+      if (inp && isThunderboltInput(inp)) {
+        handleThunderboltSubmit(inp);
+      }
+    }
+  }, true);
+
+  // Desktop shortcut: press '2' then '3'
   window.addEventListener("keydown", (e) => {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
     if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
@@ -2921,7 +2968,7 @@ requestAnimationFrame(loop);
     }
   });
 
-  // Mobile trigger: long-press Leaderboard button (650ms) opens Master Level Control
+  // Mobile long-press on Leaderboard button
   function bindMobileLeaderboardLongPress() {
     const lbBtn = Array.from(document.querySelectorAll("button, a, [role='button']")).find(
       (el) => /Leaderboard/i.test((el.textContent || "").trim()) && el.children.length <= 2
@@ -2952,7 +2999,6 @@ requestAnimationFrame(loop);
     }, true);
   }
 
-  // 5. Fix blank screen when closing Leaderboard (never forces game restart)
   function fixLeaderboardCloseBlankScreen() {
     document.addEventListener("click", (e) => {
       const btn = e.target.closest("button, [role='button']");
@@ -2962,7 +3008,6 @@ requestAnimationFrame(loop);
         (btn.parentElement && /Leaderboard/i.test(btn.parentElement.textContent || ""));
       if (inLeaderboard && /close|×|✕/i.test(label)) {
         setTimeout(() => {
-          // Check if HUD or Realm Select is visible; if both are hidden, restore Realm Select
           const realmEl = Array.from(document.querySelectorAll("div, section")).find(
             (el) => /Select Blockchain Realm/i.test(el.textContent || "")
           );
@@ -2978,7 +3023,6 @@ requestAnimationFrame(loop);
     }, true);
   }
 
-  // 6. Hide 4-box desktop keybind bar on mobile landscape so screen isn't crowded
   function adjustMobileLandscape() {
     const isLandscape = window.matchMedia("(orientation: landscape) and (max-height: 540px)").matches;
     document.querySelectorAll("div, section").forEach((el) => {
@@ -2993,7 +3037,6 @@ requestAnimationFrame(loop);
 
   document.addEventListener("DOMContentLoaded", () => {
     hideAdminButtons();
-    hookMasterUnlockSubmit();
     bindMobileLeaderboardLongPress();
     fixLeaderboardCloseBlankScreen();
     adjustMobileLandscape();
