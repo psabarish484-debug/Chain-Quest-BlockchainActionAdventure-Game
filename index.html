@@ -1016,7 +1016,7 @@ window.addEventListener("resize", () => {
 
 const keys = {};
 window.addEventListener("keydown", e => {
-  if (e.ctrlKey && e.shiftKey && e.code === "KeyA") {
+  if (e.ctrlKey && e.shiftKey && e.code === "THUNDERBOLT") {
     e.preventDefault();
     openAdminModal();
     return;
@@ -1024,11 +1024,11 @@ window.addEventListener("keydown", e => {
   keys[e.code] = true;
   if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code) && gameState === "playing") e.preventDefault();
   if (gameState === "playing") {
-    if (e.code === "KeyW" || e.code === "ArrowUp" || e.code === "Space") tryJump();
-    if (e.code === "KeyJ" || e.code === "KeyZ") trySlash();
-    if (e.code === "KeyK" || e.code === "KeyX") tryShoot();
-    if (e.code === "ShiftLeft" || e.code === "ShiftRight") tryDash();
-    if (e.code === "KeyE") tryInteract();
+    if (e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT") tryJump();
+    if (e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT") trySlash();
+    if (e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT") tryShoot();
+    if (e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT") tryDash();
+    if (e.code === "THUNDERBOLT") tryInteract();
   }
 });
 window.addEventListener("keyup", e => { keys[e.code] = false; });
@@ -2869,7 +2869,21 @@ requestAnimationFrame(loop);
         localStorage.setItem("chain_quest_world_" + w + "_unlocked", "true");
       }
     } catch (_) {}
-    const fnNames = ["unlockAllWorlds", "unlockAllLevels", "setAllWorldsUnlocked", "renderWorlds", "renderWorldSelect", "updateWorldSelect"];
+
+    // Also try mutating common save/unlock objects on window if present
+    for (const k of Object.keys(window)) {
+      try {
+        const obj = window[k];
+        if (obj && typeof obj === "object" && "unlocked" in obj && typeof obj.unlocked === "number") {
+          obj.unlocked = 20;
+        }
+      } catch (_) {}
+    }
+
+    const fnNames = [
+      "unlockAllWorlds", "unlockAllLevels", "setAllWorldsUnlocked",
+      "openWorldMap", "renderWorlds", "renderWorldSelect", "updateWorldSelect"
+    ];
     for (const fn of fnNames) {
       if (typeof window[fn] === "function") {
         try { window[fn](20); } catch (_) { try { window[fn](); } catch (__) {} }
@@ -2891,63 +2905,52 @@ requestAnimationFrame(loop);
       const overlay = modal.closest("[style*='fixed'], [class*='modal'], [id*='modal']") || modal;
       overlay.style.display = "flex";
       overlay.classList.remove("hidden");
+      const inp = overlay.querySelector("input");
+      if (inp) {
+        inp.value = "";
+        setTimeout(() => inp.focus(), 30);
+      }
     }
   }
 
-  function isThunderboltInput(el) {
-    if (!el || el.tagName !== "INPUT") return false;
-    return el.value.trim().toUpperCase() === PASSKEY;
-  }
-
-  function handleThunderboltSubmit(inputEl) {
-    if (!isThunderboltInput(inputEl)) return false;
-    inputEl.value = PASSKEY;
+  function completeThunderboltUnlock(inputEl) {
     unlockAllWorldsState();
+    if (inputEl) inputEl.value = "";
 
-    // Hide any "Invalid Admin Passkey" error message if shown
+    // Hide any error text
     document.querySelectorAll("div, p, span").forEach((el) => {
-      if (/Invalid Admin Passkey/i.test(el.textContent || "") && el.children.length === 0) {
+      if (/Invalid Admin Passkey|incorrect/i.test(el.textContent || "") && el.children.length === 0) {
         el.style.display = "none";
       }
     });
 
-    // Close Master Level Control modal cleanly after unlocking
-    setTimeout(() => {
-      unlockAllWorldsState();
-      const card = Array.from(document.querySelectorAll("div, section")).find((el) =>
-        /Master Level Control/i.test(el.textContent || "") && el.querySelector("input")
-      );
-      if (card) {
-        const modal = card.closest("[style*='fixed'], [class*='modal'], [id*='modal']") || card;
-        if (modal && modal !== document.body) {
-          modal.style.display = "none";
-        }
+    // Close Master Level Control modal cleanly
+    const card = Array.from(document.querySelectorAll("div, section")).find((el) =>
+      /Master Level Control/i.test(el.textContent || "") && el.querySelector("input")
+    );
+    if (card) {
+      const modal = card.closest("[style*='fixed'], [class*='modal'], [id*='modal']") || card;
+      if (modal && modal !== document.body) {
+        modal.style.display = "none";
+        modal.classList.add("hidden");
       }
-    }, 80);
-    return true;
+    }
   }
 
-  // Catch Enter key in passkey input
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") {
-      const box = e.target.closest("div, section");
-      if (box && /Master Level Control|Passkey/i.test(box.textContent || "")) {
-        handleThunderboltSubmit(e.target);
-      }
+  function checkMasterInput(el) {
+    if (!el || el.tagName !== "INPUT") return;
+    const box = el.closest("div, section");
+    if (!box || !/Master Level Control|Passkey|Admin Authority/i.test(box.textContent || "")) return;
+    if (el.value.trim().toUpperCase() === PASSKEY) {
+      completeThunderboltUnlock(el);
     }
-  }, true);
+  }
 
-  // Catch any button click inside Master Level Control modal
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    const box = btn.closest("div, section");
-    if (box && /Master Level Control/i.test(box.textContent || "")) {
-      const inp = box.querySelector("input");
-      if (inp && isThunderboltInput(inp)) {
-        handleThunderboltSubmit(inp);
-      }
-    }
+  // Live typing check (handles modals that validate immediately on input)
+  document.addEventListener("input", (e) => checkMasterInput(e.target), true);
+  document.addEventListener("change", (e) => checkMasterInput(e.target), true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") checkMasterInput(e.target);
   }, true);
 
   // Desktop shortcut: press '2' then '3'
