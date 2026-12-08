@@ -2523,74 +2523,27 @@ requestAnimationFrame(loop);
 
 
 
+
+
 <!-- CQ_EASY_ENEMY_AI_START -->
 <script>
 (function() {
-  // Universal small-enemy behavior across all 20 worlds:
-  // - Easy: smooth patrol (zero glitching) + slow round-bomb attack
-  // - Intermediate: active attraction toward player + regular round-bomb attack
-  // - Hard & Bosses: untouched
+  // Fires the same red flying dot projectile used by ranged/boss enemies for small enemies
+  // on Easy (slowly, no glitch) and Intermediate (medium pace + gentle attraction).
   let prevTime = performance.now();
-  const roundBombs = [];
 
-  function spawnRoundBomb(x, y, dir, speed, fuse) {
-    roundBombs.push({
-      x: x,
-      y: y,
-      vx: dir * speed,
-      vy: -65,
-      r: 9,
-      fuse: fuse
-    });
-    if (typeof spawnBurst === "function") {
-      try { spawnBurst(x, y, "#fbbf24", 6); } catch (_) {}
-    }
-  }
-
-  function detonateBomb(b) {
-    if (typeof spawnBurst === "function") {
-      try { spawnBurst(b.x, b.y, "#f97316", 16); } catch (_) {}
-    }
+  function fireRedDot(x, y, dir, speed) {
     try {
-      if (typeof player === "object" && player && (player.invuln || 0) <= 0 && (player.slashTimer || 0) <= 0) {
-        const pw = player.w || 32;
-        const ph = player.h || 58;
-        const cx = player.x + pw / 2;
-        const cy = player.y + ph / 2;
-        if (Math.hypot(cx - b.x, cy - b.y) <= b.r + 22 + Math.max(pw, ph) * 0.45) {
-          if (typeof damagePlayer === "function") {
-            damagePlayer(1);
-          } else {
-            player.hp = Math.max(0, (player.hp || 1) - 1);
-            player.invuln = 1.25;
-            if (typeof updateHUD === "function") updateHUD();
-          }
-        }
-      }
-    } catch (_) {}
-  }
-
-  function drawRoundBombs() {
-    try {
-      if (typeof ctx !== "object" || !ctx || typeof cameraX !== "number") return;
-      for (const b of roundBombs) {
-        const sx = b.x - cameraX;
-        const sy = b.y;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(sx, sy, b.r, 0, Math.PI * 2);
-        ctx.fillStyle = "#1e293b";
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "#f97316";
-        ctx.stroke();
-
-        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.02);
-        ctx.beginPath();
-        ctx.arc(sx, sy - b.r - 3, 2.5 + pulse * 1.5, 0, Math.PI * 2);
-        ctx.fillStyle = "#fbbf24";
-        ctx.fill();
-        ctx.restore();
+      if (typeof projectiles === "object" && Array.isArray(projectiles)) {
+        projectiles.push({
+          x: x,
+          y: y,
+          vx: dir * speed,
+          vy: 0,
+          fromPlayer: false,
+          dmg: 1,
+          color: "#fb7185"
+        });
       }
     } catch (_) {}
   }
@@ -2610,16 +2563,15 @@ requestAnimationFrame(loop);
         const px = player.x + (player.w || 32) / 2;
         const py = player.y + (player.h || 58) / 2;
 
-        const cooldown = isEasy ? 3.8 : 1.9;
-        const bombSpeed = isEasy ? 90 : 180;
-        const bombFuse = isEasy ? 1.65 : 1.05;
-        const detectRangeX = isEasy ? 240 : 340;
-        const detectRangeY = isEasy ? 95 : 120;
-        const moveSpeed = isEasy ? 52 : 95;
+        const cooldown = isEasy ? 3.5 : 2.1;
+        const dotSpeed = isEasy ? 175 : 250;
+        const rangeX = isEasy ? 360 : 440;
+        const rangeY = isEasy ? 110 : 140;
+        const moveSpeed = isEasy ? 52 : 90;
 
         for (const en of enemies) {
           if (!en || en.hp <= 0) continue;
-          en._bombCd = Math.max(0, (en._bombCd || 0) - dt);
+          en._dotCd = Math.max(0, (en._dotCd || 0) - dt);
 
           if ((en.stunTimer || 0) > 0) continue;
 
@@ -2628,7 +2580,7 @@ requestAnimationFrame(loop);
           const hasMin = typeof en.minX === "number";
           const hasMax = typeof en.maxX === "number";
 
-          // Smooth patrol clamping so small enemies never glitch at edges
+          // Keep patrol smooth and clamped inside bounds without jitter
           if (hasMin && en.x <= en.minX) {
             en.x = en.minX;
             en.vx = Math.abs(en.vx || moveSpeed);
@@ -2642,53 +2594,23 @@ requestAnimationFrame(loop);
           const dx = px - ex;
           const dy = Math.abs(py - ey);
 
-          // In Intermediate mode, attract/move toward player within patrol bounds
-          if (isInter && Math.abs(dx) < detectRangeX && dy < detectRangeY && Math.abs(dx) > 10) {
+          // In Intermediate mode, gently turn/move toward the player within bounds
+          if (isInter && Math.abs(dx) < rangeX && dy < rangeY && Math.abs(dx) > 12) {
             const dir = dx >= 0 ? 1 : -1;
-            const roomLeft = hasMin ? (en.x - en.minX) : 50;
-            const roomRight = hasMax ? (en.maxX - (en.x + ew)) : 50;
+            const roomLeft = hasMin ? (en.x - en.minX) : 40;
+            const roomRight = hasMax ? (en.maxX - (en.x + ew)) : 40;
             if ((dir > 0 && roomRight > 4) || (dir < 0 && roomLeft > 4)) {
               en.vx = dir * moveSpeed;
             }
           }
 
-          // Attack with round bomb (slow in Easy, active in Intermediate)
-          if ((en._bombCd || 0) <= 0 && Math.abs(dx) < detectRangeX && dy < detectRangeY) {
+          // Shoot flying red dot toward player
+          if ((en._dotCd || 0) <= 0 && Math.abs(dx) < rangeX && dy < rangeY) {
             const dir = dx >= 0 ? 1 : -1;
-            en._bombCd = cooldown;
-            spawnRoundBomb(ex + dir * (ew * 0.45), ey - 4, dir, bombSpeed, bombFuse);
+            en._dotCd = cooldown;
+            fireRedDot(ex + dir * (ew * 0.5 + 4), ey - 2, dir, dotSpeed);
           }
         }
-      }
-
-      if (playing) {
-        for (let i = roundBombs.length - 1; i >= 0; i--) {
-          const b = roundBombs[i];
-          b.fuse -= dt;
-          b.vy += 680 * dt;
-          b.x += b.vx * dt;
-          b.y += b.vy * dt;
-
-          try {
-            if (typeof platforms === "object" && Array.isArray(platforms)) {
-              for (const pl of platforms) {
-                if (b.vy >= 0 && b.x >= pl.x && b.x <= pl.x + pl.w && b.y + b.r >= pl.y && b.y - b.r <= pl.y + 16) {
-                  b.y = pl.y - b.r;
-                  b.vy = -Math.abs(b.vy) * 0.25;
-                  b.vx *= 0.92;
-                }
-              }
-            }
-          } catch (_) {}
-
-          if (b.fuse <= 0) {
-            detonateBomb(b);
-            roundBombs.splice(i, 1);
-          }
-        }
-        drawRoundBombs();
-      } else {
-        roundBombs.length = 0;
       }
     } catch (_) {}
 
