@@ -2521,88 +2521,181 @@ requestAnimationFrame(loop);
 </script>
 <!-- CQ_FINAL_STABLE_JS_END -->
 
+
+
 <!-- CQ_EASY_ENEMY_AI_START -->
 <script>
 (function() {
-  // Slow, telegraphed attack for small enemies on Easy mode only.
-  // Keeps patrol bounds, stun/defeat states, and all player controls untouched.
-  let lastNow = performance.now();
+  // Universal small-enemy behavior across all 20 worlds:
+  // - Easy: smooth patrol (zero glitching) + slow round-bomb attack
+  // - Intermediate: active attraction toward player + regular round-bomb attack
+  // - Hard & Bosses: untouched
+  let prevTime = performance.now();
+  const roundBombs = [];
 
-  setInterval(() => {
-    const now = performance.now();
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
-    lastNow = now;
+  function spawnRoundBomb(x, y, dir, speed, fuse) {
+    roundBombs.push({
+      x: x,
+      y: y,
+      vx: dir * speed,
+      vy: -65,
+      r: 9,
+      fuse: fuse
+    });
+    if (typeof spawnBurst === "function") {
+      try { spawnBurst(x, y, "#fbbf24", 6); } catch (_) {}
+    }
+  }
 
+  function detonateBomb(b) {
+    if (typeof spawnBurst === "function") {
+      try { spawnBurst(b.x, b.y, "#f97316", 16); } catch (_) {}
+    }
     try {
-      if (typeof gameState === "string" && gameState !== "playing") return;
-      if (typeof currentDiff !== "string" || currentDiff !== "easy") return;
-      if (typeof player !== "object" || !player || !Array.isArray(enemies)) return;
-
-      const px = player.x + (player.w || 32) / 2;
-      const py = player.y + (player.h || 58) / 2;
-
-      for (const en of enemies) {
-        if (!en || en.hp <= 0) continue;
-        if ((en.stunTimer || 0) > 0 || (en.hitFlash || 0) > 0) {
-          en._easyWindup = 0;
-          en._easyLungeTimer = 0;
-          continue;
-        }
-
-        const ew = en.w || 34;
-        const eh = en.h || 46;
-        const ex = en.x + ew / 2;
-        const ey = en.y + eh / 2;
-        const dx = px - ex;
-        const dy = Math.abs(py - ey);
-
-        en._easyCd = Math.max(0, (en._easyCd || 0) - dt);
-
-        // If currently lunging slowly, keep moving within patrol bounds
-        if ((en._easyLungeTimer || 0) > 0) {
-          en._easyLungeTimer = Math.max(0, en._easyLungeTimer - dt);
-          const dir = en._easyDir || 1;
-          en.vx = dir * 130;
-          if (typeof en.minX === "number" && en.x <= en.minX) {
-            en.x = en.minX;
-            en.vx = Math.abs(en.vx);
-            en._easyLungeTimer = 0;
-          } else if (typeof en.maxX === "number" && en.x + ew >= en.maxX) {
-            en.x = en.maxX - ew;
-            en.vx = -Math.abs(en.vx);
-            en._easyLungeTimer = 0;
+      if (typeof player === "object" && player && (player.invuln || 0) <= 0 && (player.slashTimer || 0) <= 0) {
+        const pw = player.w || 32;
+        const ph = player.h || 58;
+        const cx = player.x + pw / 2;
+        const cy = player.y + ph / 2;
+        if (Math.hypot(cx - b.x, cy - b.y) <= b.r + 22 + Math.max(pw, ph) * 0.45) {
+          if (typeof damagePlayer === "function") {
+            damagePlayer(1);
+          } else {
+            player.hp = Math.max(0, (player.hp || 1) - 1);
+            player.invuln = 1.25;
+            if (typeof updateHUD === "function") updateHUD();
           }
-          continue;
-        }
-
-        // If winding up (brief slow telegraph before attacking)
-        if ((en._easyWindup || 0) > 0) {
-          en._easyWindup = Math.max(0, en._easyWindup - dt);
-          en.vx = 0;
-          if (en._easyWindup === 0) {
-            const dir = dx >= 0 ? 1 : -1;
-            en._easyDir = dir;
-            en._easyLungeTimer = 0.34;
-            en._easyCd = 3.1;
-            en.vx = dir * 130;
-            if (typeof spawnBurst === "function") {
-              try { spawnBurst(ex + dir * (ew / 2), ey, "#fbbf24", 6); } catch (_) {}
-            }
-          }
-          continue;
-        }
-
-        // Start a slow telegraph when player is nearby on roughly the same level
-        if (en._easyCd <= 0 && Math.abs(dx) < 165 && dy < 65) {
-          const dir = dx >= 0 ? 1 : -1;
-          en._easyDir = dir;
-          en._easyWindup = 0.45;
-          en.vx = 0;
-          en.hitFlash = Math.max(en.hitFlash || 0, 0.12);
         }
       }
     } catch (_) {}
-  }, 50);
+  }
+
+  function drawRoundBombs() {
+    try {
+      if (typeof ctx !== "object" || !ctx || typeof cameraX !== "number") return;
+      for (const b of roundBombs) {
+        const sx = b.x - cameraX;
+        const sy = b.y;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sx, sy, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#1e293b";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#f97316";
+        ctx.stroke();
+
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.02);
+        ctx.beginPath();
+        ctx.arc(sx, sy - b.r - 3, 2.5 + pulse * 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fill();
+        ctx.restore();
+      }
+    } catch (_) {}
+  }
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+    prevTime = now;
+
+    try {
+      const playing = (typeof gameState === "string" && gameState === "playing") ||
+                      (document.getElementById("hud") && getComputedStyle(document.getElementById("hud")).display !== "none");
+      const diff = (typeof currentDiff === "string") ? currentDiff.toLowerCase() : "";
+      const isEasy = diff === "easy";
+      const isInter = diff === "intermediate";
+
+      if (playing && (isEasy || isInter) && typeof player === "object" && player && Array.isArray(enemies)) {
+        const px = player.x + (player.w || 32) / 2;
+        const py = player.y + (player.h || 58) / 2;
+
+        const cooldown = isEasy ? 3.8 : 1.9;
+        const bombSpeed = isEasy ? 90 : 180;
+        const bombFuse = isEasy ? 1.65 : 1.05;
+        const detectRangeX = isEasy ? 240 : 340;
+        const detectRangeY = isEasy ? 95 : 120;
+        const moveSpeed = isEasy ? 52 : 95;
+
+        for (const en of enemies) {
+          if (!en || en.hp <= 0) continue;
+          en._bombCd = Math.max(0, (en._bombCd || 0) - dt);
+
+          if ((en.stunTimer || 0) > 0) continue;
+
+          const ew = en.w || 34;
+          const eh = en.h || 46;
+          const hasMin = typeof en.minX === "number";
+          const hasMax = typeof en.maxX === "number";
+
+          // Smooth patrol clamping so small enemies never glitch at edges
+          if (hasMin && en.x <= en.minX) {
+            en.x = en.minX;
+            en.vx = Math.abs(en.vx || moveSpeed);
+          } else if (hasMax && en.x + ew >= en.maxX) {
+            en.x = en.maxX - ew;
+            en.vx = -Math.abs(en.vx || moveSpeed);
+          }
+
+          const ex = en.x + ew / 2;
+          const ey = en.y + eh / 2;
+          const dx = px - ex;
+          const dy = Math.abs(py - ey);
+
+          // In Intermediate mode, attract/move toward player within patrol bounds
+          if (isInter && Math.abs(dx) < detectRangeX && dy < detectRangeY && Math.abs(dx) > 10) {
+            const dir = dx >= 0 ? 1 : -1;
+            const roomLeft = hasMin ? (en.x - en.minX) : 50;
+            const roomRight = hasMax ? (en.maxX - (en.x + ew)) : 50;
+            if ((dir > 0 && roomRight > 4) || (dir < 0 && roomLeft > 4)) {
+              en.vx = dir * moveSpeed;
+            }
+          }
+
+          // Attack with round bomb (slow in Easy, active in Intermediate)
+          if ((en._bombCd || 0) <= 0 && Math.abs(dx) < detectRangeX && dy < detectRangeY) {
+            const dir = dx >= 0 ? 1 : -1;
+            en._bombCd = cooldown;
+            spawnRoundBomb(ex + dir * (ew * 0.45), ey - 4, dir, bombSpeed, bombFuse);
+          }
+        }
+      }
+
+      if (playing) {
+        for (let i = roundBombs.length - 1; i >= 0; i--) {
+          const b = roundBombs[i];
+          b.fuse -= dt;
+          b.vy += 680 * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+
+          try {
+            if (typeof platforms === "object" && Array.isArray(platforms)) {
+              for (const pl of platforms) {
+                if (b.vy >= 0 && b.x >= pl.x && b.x <= pl.x + pl.w && b.y + b.r >= pl.y && b.y - b.r <= pl.y + 16) {
+                  b.y = pl.y - b.r;
+                  b.vy = -Math.abs(b.vy) * 0.25;
+                  b.vx *= 0.92;
+                }
+              }
+            }
+          } catch (_) {}
+
+          if (b.fuse <= 0) {
+            detonateBomb(b);
+            roundBombs.splice(i, 1);
+          }
+        }
+        drawRoundBombs();
+      } else {
+        roundBombs.length = 0;
+      }
+    } catch (_) {}
+
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
 })();
 </script>
 <!-- CQ_EASY_ENEMY_AI_END -->
