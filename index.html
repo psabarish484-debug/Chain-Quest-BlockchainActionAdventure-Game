@@ -2130,6 +2130,8 @@ requestAnimationFrame(loop);
 
 
 
+
+
 <!-- CQ_FINAL_STABLE_JS_START -->
 <script>
 (function() {
@@ -2138,20 +2140,35 @@ requestAnimationFrame(loop);
   let timer = null;
   let adminSessionVerified = false;
 
-  // On page load, ensure admin mode starts OFF so new/regular players only get their own unlocked progress
+  // Clear stored admin flag on startup
   try {
     sessionStorage.removeItem("cq_admin_auth");
     localStorage.removeItem("chain_quest_unlocked_worlds");
     window.isAdminUnlocked = false;
   } catch (_) {}
 
-  function enforceNormalPlayerProgressOnStart() {
+  function getNormalUnlockedCount() {
+    try {
+      if (typeof saveData === "object" && saveData) {
+        const comp = Number(saveData.completed || 0);
+        const starWorlds = (saveData.stars && typeof saveData.stars === "object")
+          ? Object.keys(saveData.stars).map(Number).filter((n) => !Number.isNaN(n) && (saveData.stars[n] > 0))
+          : [];
+        const highestStarWorld = starWorlds.length ? Math.max(...starWorlds) : 0;
+        const baseUnlocked = Math.max(1, comp + 1, highestStarWorld > 0 ? Math.min(20, highestStarWorld + 1) : 1);
+        return Math.min(20, baseUnlocked);
+      }
+    } catch (_) {}
+    return 1;
+  }
+
+  function enforceNormalPlayerProgress() {
     if (adminSessionVerified) return;
     try {
       if (typeof saveData === "object" && saveData) {
-        const completedMax = saveData.completed ? Math.max(1, Number(saveData.completed) + 1) : 1;
-        if (Number(saveData.unlocked) > completedMax) {
-          saveData.unlocked = completedMax;
+        const normalMax = getNormalUnlockedCount();
+        if (Number(saveData.unlocked || 1) > normalMax) {
+          saveData.unlocked = normalMax;
         }
         if (!saveData.unlocked || Number(saveData.unlocked) < 1) {
           saveData.unlocked = 1;
@@ -2161,6 +2178,42 @@ requestAnimationFrame(loop);
         window.renderWorldGrid();
       }
     } catch (_) {}
+  }
+
+  function lockBackToPlayerMode() {
+    adminSessionVerified = false;
+    window.isAdminUnlocked = false;
+    try {
+      sessionStorage.removeItem("cq_admin_auth");
+      localStorage.removeItem("chain_quest_unlocked_worlds");
+      if (typeof saveData === "object" && saveData) {
+        saveData.unlocked = getNormalUnlockedCount();
+      }
+    } catch (_) {}
+
+    if (typeof window.revokeAdminUnlock === "function") {
+      try { window.revokeAdminUnlock(); } catch (_) {}
+    }
+
+    const lockedView = document.getElementById("admin-locked-view");
+    const unlockedView = document.getElementById("admin-unlocked-view");
+    const adminModal = document.getElementById("admin-modal");
+    const adminBadge = document.getElementById("admin-badge");
+    const passInput = document.getElementById("admin-pass-input");
+
+    if (passInput) passInput.value = "";
+    if (lockedView) lockedView.classList.remove("hidden");
+    if (unlockedView) unlockedView.classList.add("hidden");
+    if (adminBadge) adminBadge.style.setProperty("display", "none", "important");
+    if (adminModal) {
+      adminModal.classList.add("hidden");
+      adminModal.style.display = "none";
+    }
+
+    enforceNormalPlayerProgress();
+    if (typeof window.openWorldMap === "function") {
+      try { window.openWorldMap(); } catch (_) {}
+    }
   }
 
   function hideAdminUI() {
@@ -2204,7 +2257,10 @@ requestAnimationFrame(loop);
       adminModal.classList.remove("hidden");
       adminModal.style.display = "flex";
     }
-    if (!adminSessionVerified) {
+    if (adminSessionVerified) {
+      if (lockedView) lockedView.classList.add("hidden");
+      if (unlockedView) unlockedView.classList.remove("hidden");
+    } else {
       if (lockedView) lockedView.classList.remove("hidden");
       if (unlockedView) unlockedView.classList.add("hidden");
     }
@@ -2230,6 +2286,86 @@ requestAnimationFrame(loop);
     return false;
   }
 
+  // Ensure standard PC gameplay keys (W jump, A/D move, J slash, K shoot/power, Shift dash, E interact) work reliably
+  function isTypingTarget(target) {
+    if (!target) return false;
+    const tag = target.tagName ? target.tagName.toLowerCase() : "";
+    return tag === "input" || tag === "textarea" || tag === "select" || Boolean(target.isContentEditable);
+  }
+
+  function isPlayingActive() {
+    try {
+      if (typeof gameState === "string" && gameState === "playing") return true;
+      const hud = document.getElementById("hud");
+      return Boolean(hud && getComputedStyle(hud).display !== "none");
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function ensurePlayerKeyState(keyCode, isDown) {
+    try {
+      if (typeof keys === "object" && keys) {
+        keys[keyCode] = isDown;
+      }
+      if (typeof window.keys === "object" && window.keys) {
+        window.keys[keyCode] = isDown;
+      }
+    } catch (_) {}
+  }
+
+  function triggerJumpFallback() {
+    try {
+      if (typeof player === "object" && player) {
+        const maxJ = player.maxJumps || 2;
+        const curJ = player.jumps || 0;
+        if (player.onGround || curJ < maxJ) {
+          player.vy = player.jumpForce || -560;
+          player.onGround = false;
+          player.jumps = curJ + 1;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function triggerSlashFallback() {
+    try {
+      if (typeof triggerBladeSlash === "function") return triggerBladeSlash();
+      if (typeof doSlash === "function") return doSlash();
+      if (typeof player === "object" && player) {
+        player.slashTimer = Math.max(player.slashTimer || 0, 0.22);
+      }
+    } catch (_) {}
+  }
+
+  function triggerShootFallback() {
+    try {
+      if (typeof triggerPlasmaShot === "function") return triggerPlasmaShot();
+      if (typeof shootPlasma === "function") return shootPlasma();
+      if (typeof player === "object" && player && (player.shootCd || 0) <= 0) {
+        player.shootCd = 0.22;
+      }
+    } catch (_) {}
+  }
+
+  function triggerDashFallback() {
+    try {
+      if (typeof triggerDash === "function") return triggerDash();
+      if (typeof doDash === "function") return doDash();
+      if (typeof player === "object" && player) {
+        player.dashTimer = Math.max(player.dashTimer || 0, 0.18);
+        player.invuln = Math.max(player.invuln || 0, 0.25);
+      }
+    } catch (_) {}
+  }
+
+  function triggerInteractFallback() {
+    try {
+      if (typeof interactNearby === "function") return interactNearby();
+      if (typeof handleInteract === "function") return handleInteract();
+    } catch (_) {}
+  }
+
   document.addEventListener("input", (e) => {
     const inp = e.target;
     if (inp && inp.tagName === "INPUT" && (inp.id === "admin-pass-input" || inp.closest("#admin-modal"))) {
@@ -2247,8 +2383,9 @@ requestAnimationFrame(loop);
       return;
     }
 
-    const tag = inp && inp.tagName ? inp.tagName.toLowerCase() : "";
-    if (tag === "input" || tag === "textarea" || inp?.isContentEditable) return;
+    if (isTypingTarget(inp)) return;
+
+    // Desktop admin shortcut: '23'
     if (e.key === "2" || e.key === "3") {
       seq += e.key;
       clearTimeout(timer);
@@ -2261,37 +2398,98 @@ requestAnimationFrame(loop);
     } else {
       seq = "";
     }
+
+    // Gameplay PC controls support (W jump, A/D move, J slash, K shoot, Shift dash, E interact)
+    if (isPlayingActive()) {
+      const code = e.code || "";
+      const k = (e.key || "").toLowerCase();
+      if (k === "w" || code === "KeyW" || code === "Space" || code === "ArrowUp") {
+        ensurePlayerKeyState("KeyW", true);
+        if (!e.repeat) triggerJumpFallback();
+      } else if (k === "a" || code === "KeyA" || code === "ArrowLeft") {
+        ensurePlayerKeyState("KeyA", true);
+      } else if (k === "d" || code === "KeyD" || code === "ArrowRight") {
+        ensurePlayerKeyState("KeyD", true);
+      } else if (k === "j" || code === "KeyJ") {
+        ensurePlayerKeyState("KeyJ", true);
+        if (!e.repeat) triggerSlashFallback();
+      } else if (k === "k" || code === "KeyK") {
+        ensurePlayerKeyState("KeyK", true);
+        if (!e.repeat) triggerShootFallback();
+      } else if (k === "shift" || code === "ShiftLeft" || code === "ShiftRight") {
+        ensurePlayerKeyState("ShiftLeft", true);
+        if (!e.repeat) triggerDashFallback();
+      } else if (k === "e" || code === "KeyE") {
+        ensurePlayerKeyState("KeyE", true);
+        if (!e.repeat) triggerInteractFallback();
+      }
+    }
   }, true);
 
-  function showRealmScreenIfBlank() {
-    setTimeout(() => {
-      const hud = document.getElementById("hud");
-      const mapModal = document.getElementById("map-modal");
-      const adminModal = document.getElementById("admin-modal");
-      const lbModal = document.getElementById("lb-modal") || document.getElementById("leaderboard-modal");
+  document.addEventListener("keyup", (e) => {
+    const code = e.code || "";
+    const k = (e.key || "").toLowerCase();
+    if (k === "w" || code === "KeyW" || code === "Space" || code === "ArrowUp") ensurePlayerKeyState("KeyW", false);
+    if (k === "a" || code === "KeyA" || code === "ArrowLeft") ensurePlayerKeyState("KeyA", false);
+    if (k === "d" || code === "KeyD" || code === "ArrowRight") ensurePlayerKeyState("KeyD", false);
+    if (k === "j" || code === "KeyJ") ensurePlayerKeyState("KeyJ", false);
+    if (k === "k" || code === "KeyK") ensurePlayerKeyState("KeyK", false);
+    if (k === "shift" || code === "ShiftLeft" || code === "ShiftRight") ensurePlayerKeyState("ShiftLeft", false);
+    if (k === "e" || code === "KeyE") ensurePlayerKeyState("KeyE", false);
+  }, true);
 
-      const hudVisible = hud && getComputedStyle(hud).display !== "none";
-      const adminVisible = adminModal && !adminModal.classList.contains("hidden") && getComputedStyle(adminModal).display !== "none";
-      const lbVisible = lbModal && !lbModal.classList.contains("hidden") && getComputedStyle(lbModal).display !== "none";
-      const mapVisible = mapModal && !mapModal.classList.contains("hidden") && getComputedStyle(mapModal).display !== "none";
+  // Mouse left-click (slash) & right-click (plasma/power) during active gameplay
+  document.addEventListener("mousedown", (e) => {
+    if (!isPlayingActive()) return;
+    if (e.target && e.target.closest("button, a, input, .overlay, .modal")) return;
+    if (e.button === 0) {
+      triggerSlashFallback();
+    } else if (e.button === 2) {
+      triggerShootFallback();
+    }
+  });
 
-      if (!hudVisible && !adminVisible && !lbVisible && !mapVisible && mapModal) {
-        mapModal.classList.remove("hidden");
-        mapModal.style.display = "flex";
-        if (typeof window.renderWorldGrid === "function") {
-          try { window.renderWorldGrid(); } catch (_) {}
-        }
-      }
-      hideAdminUI();
-    }, 60);
-  }
+  document.addEventListener("contextmenu", (e) => {
+    if (isPlayingActive() && !(e.target && e.target.closest("input, textarea"))) {
+      e.preventDefault();
+    }
+  });
 
+  // Handle "Lock Back to Player Mode" button and modal closes cleanly
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button, [role='button']");
     if (!btn) return;
-    const label = (btn.textContent || "").trim().toLowerCase();
+    const rawText = (btn.textContent || "").trim();
+    const label = rawText.toLowerCase();
+
+    if (label.includes("lock back to player mode") || label.includes("lock admin")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      lockBackToPlayerMode();
+      return;
+    }
+
     if (label.includes("close") || label.includes("done") || label.includes("cancel") || label === "×" || label === "x") {
-      showRealmScreenIfBlank();
+      setTimeout(() => {
+        const hud = document.getElementById("hud");
+        const mapModal = document.getElementById("map-modal");
+        const adminModal = document.getElementById("admin-modal");
+        const lbModal = document.getElementById("lb-modal") || document.getElementById("leaderboard-modal");
+
+        const hudVisible = hud && getComputedStyle(hud).display !== "none";
+        const adminVisible = adminModal && !adminModal.classList.contains("hidden") && getComputedStyle(adminModal).display !== "none";
+        const lbVisible = lbModal && !lbModal.classList.contains("hidden") && getComputedStyle(lbModal).display !== "none";
+        const mapVisible = mapModal && !mapModal.classList.contains("hidden") && getComputedStyle(mapModal).display !== "none";
+
+        if (!hudVisible && !adminVisible && !lbVisible && !mapVisible && mapModal) {
+          mapModal.classList.remove("hidden");
+          mapModal.style.display = "flex";
+          if (typeof window.renderWorldGrid === "function") {
+            try { window.renderWorldGrid(); } catch (_) {}
+          }
+        }
+        hideAdminUI();
+      }, 60);
     }
   }, true);
 
@@ -2326,16 +2524,12 @@ requestAnimationFrame(loop);
   }
 
   window.addEventListener("load", () => {
-    enforceNormalPlayerProgressOnStart();
+    enforceNormalPlayerProgress();
     hideAdminUI();
-    setTimeout(() => {
-      enforceNormalPlayerProgressOnStart();
-      hideAdminUI();
-    }, 150);
   });
 
   document.addEventListener("DOMContentLoaded", () => {
-    enforceNormalPlayerProgressOnStart();
+    enforceNormalPlayerProgress();
     hideAdminUI();
     bindLeaderboardLongPress();
   });
