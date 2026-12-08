@@ -2862,20 +2862,22 @@ requestAnimationFrame(loop);
 
   function unlockAllWorldsState() {
     try {
+      window.isAdminUnlocked = true;
       window.maxUnlockedWorld = 20;
       window.unlockedWorlds = 20;
+      sessionStorage.setItem("cq_admin_auth", "true");
       localStorage.setItem("chain_quest_unlocked_worlds", "20");
       for (let w = 1; w <= 20; w++) {
         localStorage.setItem("chain_quest_world_" + w + "_unlocked", "true");
       }
     } catch (_) {}
 
-    // Also try mutating common save/unlock objects on window if present
     for (const k of Object.keys(window)) {
       try {
         const obj = window[k];
-        if (obj && typeof obj === "object" && "unlocked" in obj && typeof obj.unlocked === "number") {
-          obj.unlocked = 20;
+        if (obj && typeof obj === "object") {
+          if ("unlocked" in obj && typeof obj.unlocked === "number") obj.unlocked = 20;
+          if ("maxUnlocked" in obj && typeof obj.maxUnlocked === "number") obj.maxUnlocked = 20;
         }
       } catch (_) {}
     }
@@ -2896,13 +2898,12 @@ requestAnimationFrame(loop);
     const nativeAdminBtn = document.querySelector("[data-cq-hidden-admin='1']");
     if (nativeAdminBtn) {
       nativeAdminBtn.click();
-      return;
     }
     const modal = Array.from(document.querySelectorAll("div, section")).find((el) =>
       /Master Level Control/i.test(el.textContent || "") && el.querySelector("input")
     );
     if (modal) {
-      const overlay = modal.closest("[style*='fixed'], [class*='modal'], [id*='modal']") || modal;
+      const overlay = modal.closest("[style*='fixed'], [class*='modal'], [id*='modal'], .overlay") || modal;
       overlay.style.display = "flex";
       overlay.classList.remove("hidden");
       const inp = overlay.querySelector("input");
@@ -2913,44 +2914,60 @@ requestAnimationFrame(loop);
     }
   }
 
-  function completeThunderboltUnlock(inputEl) {
+  function closeMasterModalAndUnlock(inputEl) {
     unlockAllWorldsState();
     if (inputEl) inputEl.value = "";
 
-    // Hide any error text
     document.querySelectorAll("div, p, span").forEach((el) => {
       if (/Invalid Admin Passkey|incorrect/i.test(el.textContent || "") && el.children.length === 0) {
+        el.textContent = "";
         el.style.display = "none";
       }
     });
 
-    // Close Master Level Control modal cleanly
     const card = Array.from(document.querySelectorAll("div, section")).find((el) =>
       /Master Level Control/i.test(el.textContent || "") && el.querySelector("input")
     );
     if (card) {
-      const modal = card.closest("[style*='fixed'], [class*='modal'], [id*='modal']") || card;
-      if (modal && modal !== document.body) {
-        modal.style.display = "none";
-        modal.classList.add("hidden");
+      const overlay = card.closest("[style*='fixed'], [class*='modal'], [id*='modal'], .overlay") || card;
+      if (overlay && overlay !== document.body) {
+        overlay.style.display = "none";
+        overlay.classList.add("hidden");
       }
     }
-  }
 
-  function checkMasterInput(el) {
-    if (!el || el.tagName !== "INPUT") return;
-    const box = el.closest("div, section");
-    if (!box || !/Master Level Control|Passkey|Admin Authority/i.test(box.textContent || "")) return;
-    if (el.value.trim().toUpperCase() === PASSKEY) {
-      completeThunderboltUnlock(el);
+    if (typeof window.openWorldMap === "function") {
+      try { window.openWorldMap(); } catch (_) {}
     }
   }
 
-  // Live typing check (handles modals that validate immediately on input)
-  document.addEventListener("input", (e) => checkMasterInput(e.target), true);
-  document.addEventListener("change", (e) => checkMasterInput(e.target), true);
+  function interceptThunderbolt(e) {
+    const el = e.target;
+    if (!el || el.tagName !== "INPUT") return false;
+    const box = el.closest("div, section");
+    if (!box || !/Master Level Control|Passkey|Admin Authority/i.test(box.textContent || "")) return false;
+    if (el.value.trim().toUpperCase() === PASSKEY) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeMasterModalAndUnlock(el);
+      return true;
+    }
+    return false;
+  }
+
+  // Intercept input, paste, and Enter so native passkey error never triggers for THUNDERBOLT
+  document.addEventListener("input", interceptThunderbolt, true);
+  document.addEventListener("paste", (e) => {
+    const el = e.target;
+    if (!el || el.tagName !== "INPUT") return;
+    setTimeout(() => {
+      if (el.value.trim().toUpperCase() === PASSKEY) {
+        closeMasterModalAndUnlock(el);
+      }
+    }, 0);
+  }, true);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") checkMasterInput(e.target);
+    if (e.key === "Enter") interceptThunderbolt(e);
   }, true);
 
   // Desktop shortcut: press '2' then '3'
