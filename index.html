@@ -2134,6 +2134,8 @@ requestAnimationFrame(loop);
 
 
 
+
+
 <!-- CQ_FINAL_STABLE_JS_START -->
 <script>
 (function() {
@@ -2303,6 +2305,52 @@ requestAnimationFrame(loop);
     }
   }
 
+  function setKeyFlag(code, down) {
+    try {
+      if (typeof keys === "object" && keys) keys[code] = down;
+      if (typeof window.keys === "object" && window.keys) window.keys[code] = down;
+    } catch (_) {}
+  }
+
+  function doJump() {
+    try {
+      if (typeof tryJump === "function") return tryJump();
+      if (typeof player === "object" && player) {
+        const maxJ = player.maxJumps || 2;
+        const curJ = player.jumps || 0;
+        if (player.onGround || curJ < maxJ) {
+          player.vy = player.jumpForce || -560;
+          player.onGround = false;
+          player.jumps = curJ + 1;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function doSlash() {
+    try {
+      if (typeof trySlash === "function") return trySlash();
+    } catch (_) {}
+  }
+
+  function doShoot() {
+    try {
+      if (typeof tryShoot === "function") return tryShoot();
+    } catch (_) {}
+  }
+
+  function doDash() {
+    try {
+      if (typeof tryDash === "function") return tryDash();
+    } catch (_) {}
+  }
+
+  function doInteract() {
+    try {
+      if (typeof tryInteract === "function") return tryInteract();
+    } catch (_) {}
+  }
+
   document.addEventListener("input", (e) => {
     const inp = e.target;
     if (inp && inp.tagName === "INPUT" && (inp.id === "admin-pass-input" || inp.closest("#admin-modal"))) {
@@ -2310,7 +2358,6 @@ requestAnimationFrame(loop);
     }
   }, true);
 
-  // Only handle '23' shortcut in capture; DO NOT touch Shift, K, E, J, W, A, D during gameplay
   document.addEventListener("keydown", (e) => {
     const inp = e.target;
     if (inp && inp.tagName === "INPUT" && (inp.id === "admin-pass-input" || inp.closest("#admin-modal"))) {
@@ -2323,6 +2370,7 @@ requestAnimationFrame(loop);
 
     if (isTypingTarget(inp)) return;
 
+    // Secret shortcut: '23'
     if (e.key === "2" || e.key === "3") {
       seq += e.key;
       clearTimeout(timer);
@@ -2335,18 +2383,57 @@ requestAnimationFrame(loop);
     } else {
       seq = "";
     }
-  }, true);
 
-  // After native listeners run in bubble phase, ensure E, K, and Shift invoke native helpers if available
-  window.addEventListener("keydown", (e) => {
-    if (!isPlayingActive() || isTypingTarget(e.target) || e.repeat) return;
-    if (e.code === "KeyE" && typeof window.tryInteract === "function") {
-      try { window.tryInteract(); } catch (_) {}
-    } else if ((e.code === "KeyK" || e.code === "KeyX") && typeof window.tryShoot === "function") {
-      try { window.tryShoot(); } catch (_) {}
-    } else if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && typeof window.tryDash === "function") {
-      try { window.tryDash(); } catch (_) {}
+    if (!isPlayingActive()) return;
+
+    const code = e.code || "";
+    const k = (e.key || "").toLowerCase();
+
+    if (code === "KeyW" || k === "w" || code === "Space" || k === " " || code === "ArrowUp" || k === "arrowup") {
+      setKeyFlag("KeyW", true);
+      if (code === "Space" || k === " ") setKeyFlag("Space", true);
+      if (code === "ArrowUp" || k === "arrowup") setKeyFlag("ArrowUp", true);
+      if (!e.repeat) doJump();
+    } else if (code === "KeyA" || k === "a" || code === "ArrowLeft" || k === "arrowleft") {
+      setKeyFlag("KeyA", true);
+      if (code === "ArrowLeft" || k === "arrowleft") setKeyFlag("ArrowLeft", true);
+    } else if (code === "KeyD" || k === "d" || code === "ArrowRight" || k === "arrowright") {
+      setKeyFlag("KeyD", true);
+      if (code === "ArrowRight" || k === "arrowright") setKeyFlag("ArrowRight", true);
+    } else if (code === "KeyJ" || k === "j") {
+      setKeyFlag("KeyJ", true);
+      if (!e.repeat) doSlash();
+    } else if (code === "KeyK" || code === "KeyX" || k === "k" || k === "x") {
+      setKeyFlag("KeyK", true);
+      if (!e.repeat) doShoot();
+    } else if (code === "ShiftLeft" || code === "ShiftRight" || k === "shift") {
+      setKeyFlag("ShiftLeft", true);
+      setKeyFlag("ShiftRight", true);
+      if (!e.repeat) doDash();
+    } else if (code === "KeyE" || k === "e") {
+      setKeyFlag("KeyE", true);
+      if (!e.repeat) doInteract();
     }
+  });
+
+  document.addEventListener("keyup", (e) => {
+    const code = e.code || "";
+    const k = (e.key || "").toLowerCase();
+    if (code === "KeyW" || k === "w") setKeyFlag("KeyW", false);
+    if (code === "Space" || k === " ") setKeyFlag("Space", false);
+    if (code === "ArrowUp" || k === "arrowup") setKeyFlag("ArrowUp", false);
+    if (code === "KeyA" || k === "a") setKeyFlag("KeyA", false);
+    if (code === "ArrowLeft" || k === "arrowleft") setKeyFlag("ArrowLeft", false);
+    if (code === "KeyD" || k === "d") setKeyFlag("KeyD", false);
+    if (code === "ArrowRight" || k === "arrowright") setKeyFlag("ArrowRight", false);
+    if (code === "KeyJ" || k === "j") setKeyFlag("KeyJ", false);
+    if (code === "KeyK" || k === "k") setKeyFlag("KeyK", false);
+    if (code === "KeyX" || k === "x") setKeyFlag("KeyX", false);
+    if (code === "ShiftLeft" || code === "ShiftRight" || k === "shift") {
+      setKeyFlag("ShiftLeft", false);
+      setKeyFlag("ShiftRight", false);
+    }
+    if (code === "KeyE" || k === "e") setKeyFlag("KeyE", false);
   });
 
   document.addEventListener("click", (e) => {
