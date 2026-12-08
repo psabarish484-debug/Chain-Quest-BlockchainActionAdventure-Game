@@ -2128,23 +2128,48 @@ requestAnimationFrame(loop);
 
 
 
+
+
 <!-- CQ_FINAL_STABLE_JS_START -->
 <script>
 (function() {
   const PASSKEY = "THUNDERBOLT";
   let seq = "";
   let timer = null;
+  let adminSessionVerified = false;
+
+  // On page load, ensure admin mode starts OFF so new/regular players only get their own unlocked progress
+  try {
+    sessionStorage.removeItem("cq_admin_auth");
+    localStorage.removeItem("chain_quest_unlocked_worlds");
+    window.isAdminUnlocked = false;
+  } catch (_) {}
+
+  function enforceNormalPlayerProgressOnStart() {
+    if (adminSessionVerified) return;
+    try {
+      if (typeof saveData === "object" && saveData) {
+        const completedMax = saveData.completed ? Math.max(1, Number(saveData.completed) + 1) : 1;
+        if (Number(saveData.unlocked) > completedMax) {
+          saveData.unlocked = completedMax;
+        }
+        if (!saveData.unlocked || Number(saveData.unlocked) < 1) {
+          saveData.unlocked = 1;
+        }
+      }
+      if (typeof window.renderWorldGrid === "function") {
+        window.renderWorldGrid();
+      }
+    } catch (_) {}
+  }
 
   function hideAdminUI() {
-    // Hide #admin-btn and any button/badge saying "Admin" or "Admin Active" or "ADMIN UNLOCK ACTIVE"
     const adminBtn = document.getElementById("admin-btn");
-    if (adminBtn) {
-      adminBtn.style.setProperty("display", "none", "important");
-    }
+    if (adminBtn) adminBtn.style.setProperty("display", "none", "important");
+
     const adminBadge = document.getElementById("admin-badge");
-    if (adminBadge) {
-      adminBadge.style.setProperty("display", "none", "important");
-    }
+    if (adminBadge) adminBadge.style.setProperty("display", "none", "important");
+
     document.querySelectorAll("button, a, [role='button'], span").forEach((el) => {
       if (el.closest("#admin-modal")) return;
       const txt = (el.textContent || "").trim();
@@ -2154,36 +2179,14 @@ requestAnimationFrame(loop);
     });
   }
 
-  function showRealmScreenIfBlank() {
-    setTimeout(() => {
-      const hud = document.getElementById("hud");
-      const mapModal = document.getElementById("map-modal");
-      const adminModal = document.getElementById("admin-modal");
-      const lbModal = document.getElementById("lb-modal") || document.getElementById("leaderboard-modal");
-
-      const hudVisible = hud && getComputedStyle(hud).display !== "none";
-      const adminVisible = adminModal && !adminModal.classList.contains("hidden") && getComputedStyle(adminModal).display !== "none";
-      const lbVisible = lbModal && !lbModal.classList.contains("hidden") && getComputedStyle(lbModal).display !== "none";
-      const mapVisible = mapModal && !mapModal.classList.contains("hidden") && getComputedStyle(mapModal).display !== "none";
-
-      if (!hudVisible && !adminVisible && !lbVisible && !mapVisible && mapModal) {
-        mapModal.classList.remove("hidden");
-        mapModal.style.display = "flex";
-        if (typeof window.renderWorldGrid === "function") {
-          try { window.renderWorldGrid(); } catch (_) {}
-        }
-      }
-      hideAdminUI();
-    }, 60);
-  }
-
-  function unlockAll20Worlds() {
+  function unlockAll20WorldsForAdmin() {
+    adminSessionVerified = true;
+    window.isAdminUnlocked = true;
     try {
+      sessionStorage.setItem("cq_admin_auth", "true");
       if (typeof saveData === "object" && saveData) {
         saveData.unlocked = 20;
       }
-      window.isAdminUnlocked = true;
-      sessionStorage.setItem("cq_admin_auth", "true");
     } catch (_) {}
     if (typeof window.renderWorldGrid === "function") {
       try { window.renderWorldGrid(); } catch (_) {}
@@ -2201,8 +2204,10 @@ requestAnimationFrame(loop);
       adminModal.classList.remove("hidden");
       adminModal.style.display = "flex";
     }
-    if (lockedView) lockedView.classList.remove("hidden");
-    if (unlockedView) unlockedView.classList.add("hidden");
+    if (!adminSessionVerified) {
+      if (lockedView) lockedView.classList.remove("hidden");
+      if (unlockedView) unlockedView.classList.add("hidden");
+    }
     if (errEl) errEl.textContent = "";
     if (inp) {
       inp.value = "";
@@ -2213,7 +2218,7 @@ requestAnimationFrame(loop);
   function handlePasskeyCheck(inputEl) {
     if (!inputEl) return false;
     if (inputEl.value.trim().toUpperCase() === PASSKEY) {
-      unlockAll20Worlds();
+      unlockAll20WorldsForAdmin();
       const errEl = document.getElementById("admin-error");
       if (errEl) errEl.textContent = "";
       const lockedView = document.getElementById("admin-locked-view");
@@ -2258,6 +2263,29 @@ requestAnimationFrame(loop);
     }
   }, true);
 
+  function showRealmScreenIfBlank() {
+    setTimeout(() => {
+      const hud = document.getElementById("hud");
+      const mapModal = document.getElementById("map-modal");
+      const adminModal = document.getElementById("admin-modal");
+      const lbModal = document.getElementById("lb-modal") || document.getElementById("leaderboard-modal");
+
+      const hudVisible = hud && getComputedStyle(hud).display !== "none";
+      const adminVisible = adminModal && !adminModal.classList.contains("hidden") && getComputedStyle(adminModal).display !== "none";
+      const lbVisible = lbModal && !lbModal.classList.contains("hidden") && getComputedStyle(lbModal).display !== "none";
+      const mapVisible = mapModal && !mapModal.classList.contains("hidden") && getComputedStyle(mapModal).display !== "none";
+
+      if (!hudVisible && !adminVisible && !lbVisible && !mapVisible && mapModal) {
+        mapModal.classList.remove("hidden");
+        mapModal.style.display = "flex";
+        if (typeof window.renderWorldGrid === "function") {
+          try { window.renderWorldGrid(); } catch (_) {}
+        }
+      }
+      hideAdminUI();
+    }, 60);
+  }
+
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button, [role='button']");
     if (!btn) return;
@@ -2297,7 +2325,17 @@ requestAnimationFrame(loop);
     }, true);
   }
 
+  window.addEventListener("load", () => {
+    enforceNormalPlayerProgressOnStart();
+    hideAdminUI();
+    setTimeout(() => {
+      enforceNormalPlayerProgressOnStart();
+      hideAdminUI();
+    }, 150);
+  });
+
   document.addEventListener("DOMContentLoaded", () => {
+    enforceNormalPlayerProgressOnStart();
     hideAdminUI();
     bindLeaderboardLongPress();
   });
