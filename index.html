@@ -292,6 +292,231 @@ html, body {
   }
 }
 /* END_CHAIN_QUEST_MOBILE_RESPONSIVE */
+
+/* CQ_UPGRADE_CSS_START */
+html, body {
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+canvas {
+  touch-action: none;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  header, nav, [class*="hud"], [class*="top-bar"], [id*="hud"] {
+    padding: 3px 8px !important;
+    gap: 4px !important;
+    font-size: 10px !important;
+    min-height: unset !important;
+  }
+
+  [class*="banner"], [class*="insight"], [class*="world-banner"], [id*="banner"] {
+    padding: 5px 10px !important;
+    margin-top: 3px !important;
+    font-size: 11px !important;
+  }
+
+  [class*="banner"] h1, [class*="banner"] h2, [class*="banner"] h3,
+  [class*="insight"] h1, [class*="insight"] h2, [class*="insight"] h3 {
+    font-size: 12px !important;
+    margin-bottom: 2px !important;
+  }
+
+  [class*="controls-guide"], [class*="keybind"], [class*="controls-bar"], [class*="action-hints"] {
+    display: none !important;
+  }
+
+  [class*="prompt"], [id*="prompt"] {
+    bottom: 10px !important;
+    font-size: 11px !important;
+  }
+}
+
+#cqExplorerBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  font-size: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  cursor: pointer;
+}
+
+#cqLearningToast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  max-width: min(92vw, 680px);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.95);
+  color: #f8fafc;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  font-size: 13px;
+  line-height: 1.4;
+  display: none;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+}
+
+#cqBossRecapModal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.78);
+  padding: 16px;
+}
+
+#cqBossRecapCard {
+  max-width: 520px;
+  width: 100%;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+}
+
+#cqBossRecapCard h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  color: #facc15;
+}
+
+#cqBossRecapCard p {
+  margin: 0 0 14px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+#cqBossRecapCard button {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* CQ_UPGRADE_CSS_END */
+
+/* CQ_AUDIO_CSS_START */
+#cqMuteBtn {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 9998;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #cqMuteBtn {
+    top: 6px;
+    right: 6px;
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+}
+/* CQ_AUDIO_CSS_END */
+
+/* CQ_POLISH_CSS_START */
+.cq-my-rank {
+  outline: 2px solid #facc15 !important;
+  background: rgba(250, 204, 21, 0.14) !important;
+  font-weight: 700 !important;
+}
+
+#cqLbRefreshBtn {
+  margin: 6px 0;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#cqSummaryModal {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.82);
+  padding: 16px;
+}
+
+#cqSummaryCard {
+  max-width: 540px;
+  width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+}
+
+#cqSummaryCard h3 {
+  margin: 0 0 10px 0;
+  color: #38bdf8;
+}
+
+#cqSummaryCard ul {
+  margin: 8px 0 14px 18px;
+  padding: 0;
+}
+
+#cqSummaryCard li {
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+#cqSummaryCloseBtn {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@keyframes cqShakeAnim {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(4px, -2px); }
+  75% { transform: translate(-3px, -2px); }
+}
+
+.cq-shake {
+  animation: cqShakeAnim 0.22s ease-in-out;
+}
+/* CQ_POLISH_CSS_END */
 </style>
 </head>
 <body>
@@ -2103,5 +2328,454 @@ function renderLeaderboardRows(rows) {
 
 requestAnimationFrame(loop);
 </script>
+
+/* CQ_UPGRADE_JS_START */
+<script>
+(function() {
+  const NAME_KEY = "chain_quest_explorer_name";
+  const LORE_KEY = "chain_quest_unlocked_lore";
+
+  // Expanded & technically accurate question pool across tiers
+  const EXTRA_QUESTIONS = [
+    {
+      topic: "Consensus",
+      q: "In Proof-of-Stake (PoS), what primarily puts validators' stake at risk for misbehavior?",
+      options: ["Slashing conditions", "Higher block gas limits", "Lower transaction fees", "Removing private keys"],
+      answer: 0,
+      why: "Slashing penalizes equivocation or downtime by destroying/locking part of a validator's staked bond."
+    },
+    {
+      topic: "Consensus",
+      q: "What does Byzantine Fault Tolerance (BFT) mean for a distributed network?",
+      options: ["Consensus holds despite some nodes failing or acting maliciously", "All nodes must share one central server", "Blocks are produced with zero network latency", "Private keys never need signatures"],
+      answer: 0,
+      why: "BFT protocols reach agreement even when a minority of participants drop out or send conflicting messages."
+    },
+    {
+      topic: "Rollups",
+      q: "How do optimistic rollups differ from ZK rollups when settling batches on Layer 1?",
+      options: ["Optimistic assumes validity unless challenged by a fraud proof; ZK posts validity proofs", "Optimistic skips Layer 1 data availability; ZK removes cryptography", "Optimistic uses no smart contracts; ZK requires manual voting", "Both execute every transaction twice on Layer 1"],
+      answer: 0,
+      why: "Optimistic rollups rely on a challenge window for fraud proofs, whereas ZK rollups verify cryptographic validity proofs."
+    },
+    {
+      topic: "Rollups",
+      q: "Why do rollups post transaction data or state diffs to Layer 1?",
+      options: ["To preserve data availability and security inheritance from L1", "To replace hashing with plain text", "To bypass consensus rules", "To eliminate wallet addresses"],
+      answer: 0,
+      why: "Publishing rollup data on L1 lets anyone reconstruct state and verify or challenge transitions."
+    },
+    {
+      topic: "ZK Proofs",
+      q: "What is the core property of a zero-knowledge proof?",
+      options: ["Proving a statement is true without revealing the secret witness", "Encrypting a ledger so nobody can ever verify balances", "Compressing PNG images inside blocks", "Replacing digital signatures with passwords"],
+      answer: 0,
+      why: "A ZK proof convinces a verifier of validity without exposing the underlying secret input."
+    },
+    {
+      topic: "Finality",
+      q: "What is economic/cryptographic finality in blockchain systems?",
+      options: ["The point after which reverting a block becomes practically or economically infeasible", "The moment a transaction enters the mempool", "When a wallet is first created", "When a node restarts its local cache"],
+      answer: 0,
+      why: "Once finalized under the protocol's rules, rolling back history would require breaking cryptographic or staked security."
+    },
+    {
+      topic: "Finality",
+      q: "Why do probabilistic finality chains (like Nakamoto PoW) wait for multiple confirmations?",
+      options: ["Reorg probability drops exponentially as more blocks build on top", "Confirmations lower the block size limit", "Waiting resets gas prices to zero", "Nodes only validate every sixth block"],
+      answer: 0,
+      why: "Each additional block makes an alternative chain harder to catch up with and reorganize."
+    }
+  ];
+
+  const LORE_ENTRIES = [
+    { id: "w1", world: 1, title: "Genesis Block & Hashes", text: "Each block links to the previous hash so tampering breaks the chain's cryptographic continuity." },
+    { id: "w2", world: 2, title: "Keys, Signatures & Consensus", text: "Signatures authorize actions without exposing private keys, while consensus aligns distributed nodes." },
+    { id: "w3", world: 3, title: "Scaling, Rollups & Finality", text: "Rollups batch execution off-chain while anchoring data and finality to base-layer security." }
+  ];
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  window.ChainQuestLearning = {
+    extraQuestions: EXTRA_QUESTIONS,
+    loreEntries: LORE_ENTRIES,
+    buildShuffledQuizSet(baseQuestions = []) {
+      const combined = [...baseQuestions, ...EXTRA_QUESTIONS];
+      return shuffleArray(combined).map((item) => {
+        const opts = Array.isArray(item.options) ? item.options : (item.choices || []);
+        const ansIdx = typeof item.answer === "number" ? item.answer : (item.correctIndex || 0);
+        const correctText = opts[ansIdx];
+        const shuffledOpts = shuffleArray(opts);
+        return {
+          ...item,
+          options: shuffledOpts,
+          answer: Math.max(0, shuffledOpts.indexOf(correctText)),
+          explanation: item.explanation || item.why || "Review how state transitions, verification, and consensus keep the chain consistent."
+        };
+      });
+    },
+    showWrongAnswerExplanation(whyText) {
+      let toast = document.getElementById("cqLearningToast");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "cqLearningToast";
+        document.body.appendChild(toast);
+      }
+      toast.textContent = "Why: " + (whyText || "Check the protocol rule behind that mechanic.");
+      toast.style.display = "block";
+      clearTimeout(window.__cqToastTimer);
+      window.__cqToastTimer = setTimeout(() => {
+        toast.style.display = "none";
+      }, 4200);
+    },
+    unlockLoreForWorld(worldNum) {
+      const entry = LORE_ENTRIES.find((l) => l.world === Number(worldNum)) || LORE_ENTRIES[0];
+      let unlocked = [];
+      try {
+        unlocked = JSON.parse(localStorage.getItem(LORE_KEY) || "[]");
+      } catch (_) {
+        unlocked = [];
+      }
+      if (!unlocked.includes(entry.id)) {
+        unlocked.push(entry.id);
+        try { localStorage.setItem(LORE_KEY, JSON.stringify(unlocked)); } catch (_) {}
+      }
+      return entry;
+    },
+    showBossRecap(worldNum, onContinue) {
+      const entry = this.unlockLoreForWorld(worldNum);
+      let modal = document.getElementById("cqBossRecapModal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "cqBossRecapModal";
+        modal.innerHTML = `
+          <div id="cqBossRecapCard">
+            <h3 id="cqBossRecapTitle"></h3>
+            <p id="cqBossRecapBody"></p>
+            <button id="cqBossRecapBtn" type="button">Enter Boss Battle</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+      document.getElementById("cqBossRecapTitle").textContent = "Lore Recap — " + entry.title;
+      document.getElementById("cqBossRecapBody").textContent = entry.text;
+      modal.style.display = "flex";
+      const btn = document.getElementById("cqBossRecapBtn");
+      btn.onclick = () => {
+        modal.style.display = "none";
+        if (typeof onContinue === "function") onContinue();
+      };
+    }
+  };
+
+  // Character / Explorer name prompt before play & multi-player progress display
+  function cleanExplorerName(raw) {
+    const s = String(raw || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+    return s || "Explorer";
+  }
+
+  function ensureExplorerName(forcePrompt = false) {
+    let current = "";
+    try { current = localStorage.getItem(NAME_KEY) || ""; } catch (_) { current = ""; }
+    if (!current || forcePrompt) {
+      const input = window.prompt("Enter your Explorer / Character Name:", current || "Explorer");
+      current = cleanExplorerName(input !== null ? input : (current || "Explorer"));
+      try { localStorage.setItem(NAME_KEY, current); } catch (_) {}
+    }
+    window.explorerName = current;
+    window.playerName = current;
+    const badge = document.getElementById("cqExplorerBadge");
+    if (badge) badge.textContent = "Explorer: " + current;
+    return current;
+  }
+
+  function mountExplorerBadge() {
+    if (document.getElementById("cqExplorerBadge")) return;
+    const badge = document.createElement("button");
+    badge.id = "cqExplorerBadge";
+    badge.type = "button";
+    badge.title = "Click to change Explorer Name";
+    const saved = (() => { try { return localStorage.getItem(NAME_KEY) || "Explorer"; } catch (_) { return "Explorer"; } })();
+    badge.textContent = "Explorer: " + cleanExplorerName(saved);
+    badge.addEventListener("click", () => ensureExplorerName(true));
+    document.body.appendChild(badge);
+  }
+
+  function enrichLeaderboardRows() {
+    const rows = document.querySelectorAll("table tr, [class*='leaderboard'] li, [class*='leaderboard'] .row, [id*='leaderboard'] li");
+    rows.forEach((row) => {
+      const text = (row.textContent || "").trim();
+      if (!text) return;
+      // Ensure safe text rendering if custom data attributes exist
+      if (row.dataset && row.dataset.explorerName) {
+        const nameCell = row.querySelector("[data-col='name'], .name, td:nth-child(2)");
+        if (nameCell) nameCell.textContent = cleanExplorerName(row.dataset.explorerName);
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    mountExplorerBadge();
+    // Prompt once on entry if no name saved yet
+    try {
+      if (!localStorage.getItem(NAME_KEY)) {
+        ensureExplorerName(true);
+      } else {
+        ensureExplorerName(false);
+      }
+    } catch (_) {}
+
+    // Hook Start buttons if present
+    document.querySelectorAll("button").forEach((btn) => {
+      const label = (btn.textContent || "").trim().toLowerCase();
+      if (label === "start" || label === "start game" || label === "play" || label === "start adventure") {
+        btn.addEventListener("click", () => ensureExplorerName(false), { capture: true });
+      }
+    });
+
+    new MutationObserver(enrichLeaderboardRows).observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+/* CQ_UPGRADE_JS_END */
+
+/* CQ_AUDIO_JS_START */
+<script>
+(function() {
+  const MUTE_KEY = "chain_quest_muted";
+  let ctx = null;
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch (_) { muted = false; }
+
+  function ensureCtx() {
+    if (muted) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function tone(freq, duration = 0.12, type = "sine", gainVal = 0.08, delay = 0, endFreq = null) {
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function updateMuteButton() {
+    const btn = document.getElementById("cqMuteBtn");
+    if (btn) btn.textContent = muted ? "🔇 Muted" : "🔊 Sound On";
+  }
+
+  function setMuted(val) {
+    muted = Boolean(val);
+    try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (_) {}
+    updateMuteButton();
+  }
+
+  window.ChainQuestAudio = {
+    isMuted: () => muted,
+    toggleMute: () => setMuted(!muted),
+    setMuted,
+    jump: () => tone(240, 0.13, "triangle", 0.08, 0, 520),
+    dash: () => tone(420, 0.11, "sawtooth", 0.06, 0, 160),
+    slash: () => tone(310, 0.08, "sawtooth", 0.07, 0, 110),
+    shoot: () => tone(680, 0.09, "square", 0.05, 0, 260),
+    coin: () => {
+      tone(784, 0.08, "sine", 0.07, 0);
+      tone(1046.5, 0.12, "sine", 0.07, 0.07);
+    },
+    correct: () => {
+      tone(523.25, 0.09, "triangle", 0.08, 0);
+      tone(659.25, 0.09, "triangle", 0.08, 0.08);
+      tone(783.99, 0.16, "triangle", 0.08, 0.16);
+    },
+    wrong: () => {
+      tone(240, 0.14, "sawtooth", 0.06, 0);
+      tone(175, 0.2, "sawtooth", 0.06, 0.12);
+    },
+    hit: () => tone(150, 0.14, "square", 0.07, 0, 55),
+    victory: () => {
+      tone(523.25, 0.11, "triangle", 0.08, 0);
+      tone(659.25, 0.11, "triangle", 0.08, 0.11);
+      tone(783.99, 0.11, "triangle", 0.08, 0.22);
+      tone(1046.5, 0.28, "triangle", 0.09, 0.33);
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!document.getElementById("cqMuteBtn")) {
+      const btn = document.createElement("button");
+      btn.id = "cqMuteBtn";
+      btn.type = "button";
+      btn.title = "Toggle sound (M)";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        window.ChainQuestAudio.toggleMute();
+      });
+      document.body.appendChild(btn);
+    }
+    updateMuteButton();
+  });
+
+  window.addEventListener("pointerdown", ensureCtx, { passive: true });
+  window.addEventListener("keydown", (e) => {
+    ensureCtx();
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
+    if (e.key && e.key.toLowerCase() === "m") {
+      window.ChainQuestAudio.toggleMute();
+    }
+  });
+})();
+</script>
+/* CQ_AUDIO_JS_END */
+
+/* CQ_POLISH_JS_START */
+<script>
+(function() {
+  const missed = [];
+  let correctCount = 0;
+  let totalAnswered = 0;
+  let invulnUntil = 0;
+
+  window.ChainQuestRunTracker = {
+    recordAnswer(isCorrect, questionObj = {}) {
+      totalAnswered += 1;
+      if (isCorrect) {
+        correctCount += 1;
+        window.ChainQuestAudio?.correct?.();
+      } else {
+        window.ChainQuestAudio?.wrong?.();
+        const topic = questionObj.topic ? `[${questionObj.topic}] ` : "";
+        const qText = questionObj.q || questionObj.question || "Question";
+        const why = questionObj.explanation || questionObj.why || "Review the protocol rule for this concept.";
+        missed.push({ topic, qText, why });
+        window.ChainQuestLearning?.showWrongAnswerExplanation?.(why);
+      }
+    },
+    reset() {
+      missed.length = 0;
+      correctCount = 0;
+      totalAnswered = 0;
+    },
+    openSummary(stats = {}) {
+      let modal = document.getElementById("cqSummaryModal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "cqSummaryModal";
+        modal.innerHTML = `
+          <div id="cqSummaryCard">
+            <h3>Run Summary</h3>
+            <div id="cqSummaryStats"></div>
+            <div id="cqMissedSection"></div>
+            <button id="cqSummaryCloseBtn" type="button">Continue</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        document.getElementById("cqSummaryCloseBtn").addEventListener("click", () => {
+          modal.style.display = "none";
+        });
+      }
+
+      const explorer = window.explorerName || localStorage.getItem("chain_quest_explorer_name") || "Explorer";
+      const world = stats.world ?? 1;
+      const stars = stats.stars ?? 0;
+      const coins = stats.coins ?? 0;
+      const score = stats.score ?? 0;
+
+      document.getElementById("cqSummaryStats").innerHTML =
+        `<p><strong>${explorer}</strong> — World ${world} | Score: <strong>${score}</strong> | Stars: <strong>${stars}</strong> | Coins: <strong>${coins}</strong> | Quiz Accuracy: <strong>${correctCount}/${totalAnswered}</strong></p>`;
+
+      const missedEl = document.getElementById("cqMissedSection");
+      if (missed.length === 0) {
+        missedEl.innerHTML = "<p><strong>Missed Concepts:</strong> None — clean run!</p>";
+      } else {
+        const items = missed.map((m) => `<li><strong>${m.topic}${m.qText}</strong><br><span>Why: ${m.why}</span></li>`).join("");
+        missedEl.innerHTML = `<p><strong>Missed Concepts to Review:</strong></p><ul>${items}</ul>`;
+      }
+
+      modal.style.display = "flex";
+    }
+  };
+
+  window.ChainQuestJuice = {
+    grantInvuln(ms = 750) {
+      invulnUntil = Math.max(invulnUntil, performance.now() + ms);
+      return invulnUntil;
+    },
+    isInvulnerable() {
+      return performance.now() < invulnUntil;
+    },
+    shakeCanvas() {
+      const canvas = document.querySelector("canvas");
+      if (!canvas) return;
+      canvas.classList.remove("cq-shake");
+      void canvas.offsetWidth;
+      canvas.classList.add("cq-shake");
+      window.ChainQuestAudio?.hit?.();
+    }
+  };
+
+  function enhanceLeaderboard() {
+    const currentName = (window.explorerName || (() => {
+      try { return localStorage.getItem("chain_quest_explorer_name") || ""; } catch (_) { return ""; }
+    })()).trim().toLowerCase();
+
+    const rows = document.querySelectorAll("table tr, [class*='leaderboard'] li, [class*='leaderboard'] .row, [id*='leaderboard'] li");
+    rows.forEach((row) => {
+      const txt = (row.textContent || "").toLowerCase();
+      if (currentName && txt.includes(currentName)) {
+        row.classList.add("cq-my-rank");
+      } else {
+        row.classList.remove("cq-my-rank");
+      }
+    });
+
+    const lbContainer = document.querySelector("[class*='leaderboard'], [id*='leaderboard']");
+    if (lbContainer && !document.getElementById("cqLbRefreshBtn")) {
+      const btn = document.createElement("button");
+      btn.id = "cqLbRefreshBtn";
+      btn.type = "button";
+      btn.textContent = "↻ Refresh Board";
+      btn.addEventListener("click", () => {
+        if (typeof window.fetchLeaderboard === "function") window.fetchLeaderboard();
+        else if (typeof window.loadLeaderboard === "function") window.loadLeaderboard();
+        enhanceLeaderboard();
+      });
+      lbContainer.prepend(btn);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    enhanceLeaderboard();
+    new MutationObserver(enhanceLeaderboard).observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+/* CQ_POLISH_JS_END */
 </body>
 </html>
