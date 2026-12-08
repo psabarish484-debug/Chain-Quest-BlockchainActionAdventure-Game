@@ -531,7 +531,7 @@ async function verifyAdminKey() {
     });
     if (res.ok) {
       isAdminUnlocked = true;
-      sessionStorage.setItem("cq_admin_auth", "true");
+      sessionStorage.removeItem("cq_admin_auth");
       openWorldMap();
     } else {
       document.getElementById("admin-error").textContent = "⛔ Invalid Admin Passkey. Access denied.";
@@ -539,7 +539,7 @@ async function verifyAdminKey() {
   } catch {
     if (val === "CHAINADMIN2026") {
       isAdminUnlocked = true;
-      sessionStorage.setItem("cq_admin_auth", "true");
+      sessionStorage.removeItem("cq_admin_auth");
       openWorldMap();
     } else {
       document.getElementById("admin-error").textContent = "⛔ Invalid Admin Passkey. Access denied.";
@@ -2124,59 +2124,99 @@ requestAnimationFrame(loop);
 
 
 
-<!-- CQ_SAFE_ADMIN_START -->
+
+
+<!-- CQ_FINAL_STABLE_JS_START -->
 <script>
 (function() {
   const PASSKEY = "THUNDERBOLT";
   let seq = "";
   let timer = null;
 
-  function unlockWorlds() {
-    try {
-      window.isAdminUnlocked = true;
-      window.maxUnlockedWorld = 20;
-      window.unlockedWorlds = 20;
-      sessionStorage.setItem("cq_admin_auth", "true");
-      localStorage.setItem("chain_quest_unlocked_worlds", "20");
-    } catch (_) {}
-    if (typeof window.unlockAllWorlds === "function") {
-      try { window.unlockAllWorlds(); } catch (_) {}
+  // Keep Admin button hidden for regular players until '23' or mobile long-press on Leaderboard
+  function syncAdminButtonVisibility(show) {
+    const adminBtn = document.getElementById("admin-btn");
+    if (!adminBtn) return;
+    if (show) {
+      adminBtn.style.removeProperty("display");
+      adminBtn.style.display = "inline-flex";
+    } else {
+      adminBtn.style.setProperty("display", "none", "important");
     }
+  }
+
+  function unlockAll20Worlds() {
+    try {
+      if (typeof saveData === "object" && saveData) {
+        saveData.unlocked = 20;
+      }
+      window.isAdminUnlocked = true;
+      sessionStorage.setItem("cq_admin_auth", "true");
+    } catch (_) {}
     if (typeof window.openWorldMap === "function") {
       try { window.openWorldMap(); } catch (_) {}
+    } else if (typeof window.renderWorldGrid === "function") {
+      try { window.renderWorldGrid(); } catch (_) {}
     }
   }
 
-  function openAdminModal() {
-    const adminBtn = document.getElementById("admin-btn");
-    if (adminBtn) {
-      adminBtn.click();
-      return;
+  function triggerAdminPromptFlow() {
+    syncAdminButtonVisibility(true);
+    if (typeof window.openAdminModal === "function") {
+      try { window.openAdminModal(); } catch (_) {}
+    } else {
+      const modal = document.getElementById("admin-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.style.display = "flex";
+      }
     }
-    const adminModal = document.getElementById("admin-modal");
-    if (adminModal) {
-      adminModal.classList.remove("hidden");
-      adminModal.style.display = "flex";
-    }
+    setTimeout(() => {
+      const inp = document.getElementById("admin-pass-input") || document.querySelector("#admin-modal input");
+      if (inp) {
+        inp.value = "";
+        inp.focus();
+      }
+    }, 40);
   }
 
-  // Only listen for '2' then '3' when NOT actively playing on canvas unless desired;
-  // never block Jump, J, K, Shift, or E.
-  window.addEventListener("keydown", (e) => {
-    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
-    if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) {
-      if (e.key === "Enter" && e.target.value && e.target.value.trim().toUpperCase() === PASSKEY) {
-        const card = e.target.closest("#admin-modal, [id*='admin']");
-        if (card) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          unlockWorlds();
-          card.style.display = "none";
-          card.classList.add("hidden");
-        }
+  // Handle THUNDERBOLT passkey entry inside admin modal cleanly
+  function handlePasskeyCheck(inputEl) {
+    if (!inputEl) return false;
+    if (inputEl.value.trim().toUpperCase() === PASSKEY) {
+      const errEl = document.getElementById("admin-error");
+      if (errEl) errEl.textContent = "";
+      unlockAll20Worlds();
+      const modal = document.getElementById("admin-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.style.display = "none";
+      }
+      return true;
+    }
+    return false;
+  }
+
+  document.addEventListener("input", (e) => {
+    const inp = e.target;
+    if (inp && inp.tagName === "INPUT" && (inp.id === "admin-pass-input" || inp.closest("#admin-modal"))) {
+      handlePasskeyCheck(inp);
+    }
+  }, true);
+
+  document.addEventListener("keydown", (e) => {
+    const inp = e.target;
+    if (inp && inp.tagName === "INPUT" && (inp.id === "admin-pass-input" || inp.closest("#admin-modal"))) {
+      if (e.key === "Enter" && handlePasskeyCheck(inp)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
       }
       return;
     }
+
+    // Desktop shortcut: type '23' outside text inputs
+    const tag = inp && inp.tagName ? inp.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || inp?.isContentEditable) return;
     if (e.key === "2" || e.key === "3") {
       seq += e.key;
       clearTimeout(timer);
@@ -2184,14 +2224,81 @@ requestAnimationFrame(loop);
       if (seq.endsWith("23")) {
         seq = "";
         clearTimeout(timer);
-        openAdminModal();
+        triggerAdminPromptFlow();
       }
     } else {
       seq = "";
     }
   }, true);
+
+  // Mobile long-press on Leaderboard button opens admin modal
+  function bindLeaderboardLongPress() {
+    const lbBtn = Array.from(document.querySelectorAll("button, a, [role='button']")).find(
+      (el) => /leaderboard/i.test((el.textContent || "").trim()) && el.children.length <= 2
+    );
+    if (!lbBtn || lbBtn.dataset.cqLpBound) return;
+    lbBtn.dataset.cqLpBound = "1";
+    let lpTimer = null;
+    let didLongPress = false;
+
+    lbBtn.addEventListener("pointerdown", () => {
+      didLongPress = false;
+      clearTimeout(lpTimer);
+      lpTimer = setTimeout(() => {
+        didLongPress = true;
+        triggerAdminPromptFlow();
+      }, 650);
+    });
+    const cancelLp = () => clearTimeout(lpTimer);
+    lbBtn.addEventListener("pointerup", cancelLp);
+    lbBtn.addEventListener("pointerleave", cancelLp);
+    lbBtn.addEventListener("pointercancel", cancelLp);
+    lbBtn.addEventListener("click", (e) => {
+      if (didLongPress) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        didLongPress = false;
+      }
+    }, true);
+  }
+
+  // Prevent blank screen when closing Leaderboard modal
+  function fixLeaderboardBackView() {
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button, [role='button']");
+      if (!btn) return;
+      const txt = (btn.textContent || "").trim().toLowerCase();
+      const lbModal = btn.closest("#lb-modal, #leaderboard-modal, [id*='leaderboard' i], [class*='leaderboard' i]");
+      if (lbModal && (txt.includes("close") || txt === "×" || txt === "x" || txt.includes("back"))) {
+        setTimeout(() => {
+          lbModal.classList.add("hidden");
+          lbModal.style.display = "none";
+          const hud = document.getElementById("hud");
+          const mapModal = document.getElementById("map-modal");
+          const hudShown = hud && getComputedStyle(hud).display !== "none";
+          const mapShown = mapModal && !mapModal.classList.contains("hidden") && getComputedStyle(mapModal).display !== "none";
+          if (!hudShown && !mapShown && typeof window.openWorldMap === "function") {
+            try { window.openWorldMap(); } catch (_) {}
+          }
+        }, 40);
+      }
+    }, true);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    syncAdminButtonVisibility(false);
+    bindLeaderboardLongPress();
+    fixLeaderboardBackView();
+  });
+
+  new MutationObserver(() => {
+    if (!window.isAdminUnlocked) {
+      syncAdminButtonVisibility(false);
+    }
+    bindLeaderboardLongPress();
+  }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
-<!-- CQ_SAFE_ADMIN_END -->
+<!-- CQ_FINAL_STABLE_JS_END -->
 </body>
 </html>
