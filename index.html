@@ -2621,5 +2621,270 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- CQ_EASY_ENEMY_AI_END -->
+
+<!-- CQ_CERT_DOWNLOAD_START -->
+<script>
+(function() {
+  function getPlayerCertName() {
+    const inp = document.getElementById("cert-name");
+    const fromInput = inp && inp.value ? inp.value.trim() : "";
+    if (fromInput) return fromInput;
+    try {
+      if (typeof saveData === "object" && saveData && saveData.playerName) {
+        return String(saveData.playerName).trim() || "Explorer";
+      }
+    } catch (_) {}
+    return "Explorer";
+  }
+
+  function getStarsAndScoreText() {
+    let totalStars = 0;
+    let coins = 0;
+    try {
+      if (typeof saveData === "object" && saveData) {
+        if (saveData.stars && typeof saveData.stars === "object") {
+          totalStars = Object.values(saveData.stars).reduce((a, b) => a + (Number(b) || 0), 0);
+        }
+        coins = Number(saveData.coins || 0);
+      }
+    } catch (_) {}
+    return `Stars: ${totalStars} / 60 ★   |   Score / Coins: ${coins}`;
+  }
+
+  function drawSealEmblem(g, cx, cy, r) {
+    g.save();
+    // Outer toothed/starburst seal ring
+    const spikes = 24;
+    g.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.86;
+      const angle = (i * Math.PI) / spikes;
+      const x = cx + Math.cos(angle) * rad;
+      const y = cy + Math.sin(angle) * rad;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.closePath();
+    const sealGrad = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    sealGrad.addColorStop(0, "#fbbf24");
+    sealGrad.addColorStop(0.5, "#f59e0b");
+    sealGrad.addColorStop(1, "#b45309");
+    g.fillStyle = sealGrad;
+    g.fill();
+
+    // Inner medallion circle
+    g.beginPath();
+    g.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+    g.fillStyle = "#0f172a";
+    g.fill();
+    g.lineWidth = 3;
+    g.strokeStyle = "#fde68a";
+    g.stroke();
+
+    // Inner chain/star emblem
+    g.beginPath();
+    g.arc(cx, cy, r * 0.44, 0, Math.PI * 2);
+    g.strokeStyle = "rgba(251, 191, 36, 0.55)";
+    g.lineWidth = 2;
+    g.stroke();
+
+    g.fillStyle = "#fbbf24";
+    g.font = "800 15px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("CQ SEAL", cx, cy - 6);
+    g.font = "700 12px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.fillStyle = "#fde68a";
+    g.fillText("VERIFIED", cx, cy + 12);
+    g.restore();
+  }
+
+  function downloadCertificatePng() {
+    const playerName = getPlayerCertName();
+    const scoreLine = getStarsAndScoreText();
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1400;
+    canvas.height = 960;
+    const g = canvas.getContext("2d");
+    if (!g) return;
+
+    // Crisp certificate background with red/dark tech accents inspired by template
+    const bg = g.createLinearGradient(0, 0, canvas.width, canvas.height);
+    bg.addColorStop(0, "#f8fafc");
+    bg.addColorStop(1, "#e2e8f0");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Bold left & right geometric panels
+    g.fillStyle = "#991b1b";
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(150, 0);
+    g.lineTo(75, canvas.height);
+    g.lineTo(0, canvas.height);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = "#dc2626";
+    g.beginPath();
+    g.moveTo(150, 0);
+    g.lineTo(185, 0);
+    g.lineTo(110, canvas.height);
+    g.lineTo(75, canvas.height);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = "#991b1b";
+    g.beginPath();
+    g.moveTo(canvas.width, 0);
+    g.lineTo(canvas.width - 150, 0);
+    g.lineTo(canvas.width - 75, canvas.height);
+    g.lineTo(canvas.width, canvas.height);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = "#dc2626";
+    g.beginPath();
+    g.moveTo(canvas.width - 150, 0);
+    g.lineTo(canvas.width - 185, 0);
+    g.lineTo(canvas.width - 110, canvas.height);
+    g.lineTo(canvas.width - 75, canvas.height);
+    g.closePath();
+    g.fill();
+
+    // Inner border frame
+    g.strokeStyle = "#0f172a";
+    g.lineWidth = 3;
+    g.strokeRect(220, 56, canvas.width - 440, canvas.height - 112);
+
+    g.textAlign = "center";
+    g.fillStyle = "#b91c1c";
+    g.font = "800 22px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.fillText("CHAIN QUEST", canvas.width / 2, 145);
+
+    g.fillStyle = "#0f172a";
+    g.font = "900 54px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.fillText("CERTIFICATE OF ACHIEVEMENT", canvas.width / 2, 225);
+
+    g.fillStyle = "#475569";
+    g.font = "600 20px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.fillText("THIS CERTIFICATE IS PROUDLY PRESENTED TO", canvas.width / 2, 295);
+
+    // Player Name
+    g.fillStyle = "#0f172a";
+    g.font = "800 52px Georgia, 'Times New Roman', serif";
+    g.fillText(playerName, canvas.width / 2, 385);
+
+    g.strokeStyle = "#94a3b8";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(410, 412);
+    g.lineTo(990, 412);
+    g.stroke();
+
+    // Stars & Score line
+    g.fillStyle = "#b91c1c";
+    g.font = "800 28px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.fillText(scoreLine, canvas.width / 2, 495);
+
+    // Bottom row: Signature | Seal Emblem | Date
+    const baseY = 740;
+
+    // Signature
+    g.save();
+    g.strokeStyle = "#0f172a";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(310, baseY - 24);
+    g.bezierCurveTo(345, baseY - 75, 370, baseY + 10, 410, baseY - 38);
+    g.bezierCurveTo(435, baseY - 65, 455, baseY - 12, 495, baseY - 26);
+    g.stroke();
+    g.restore();
+
+    g.strokeStyle = "#64748b";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(285, baseY);
+    g.lineTo(525, baseY);
+    g.stroke();
+
+    g.fillStyle = "#334155";
+    g.font = "700 17px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.fillText("SIGNATURE", 405, baseY + 28);
+
+    // Seal Emblem in center
+    drawSealEmblem(g, canvas.width / 2, baseY - 35, 68);
+
+    // Date on right
+    const dateStr = new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric"
+    });
+    g.fillStyle = "#0f172a";
+    g.font = "700 22px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.fillText(dateStr, 995, baseY - 14);
+
+    g.strokeStyle = "#64748b";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(875, baseY);
+    g.lineTo(1115, baseY);
+    g.stroke();
+
+    g.fillStyle = "#334155";
+    g.font = "700 17px system-ui, -apple-system, Segoe UI, sans-serif";
+    g.fillText("DATE", 995, baseY + 28);
+
+    const safeName = playerName.replace(/[^a-z0-9_-]+/gi, "_") || "Explorer";
+    const link = document.createElement("a");
+    link.download = `Chain_Quest_Certificate_${safeName}.png`;
+    link.href = canvas.toDataURL("image/png");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  function ensureDownloadButton() {
+    const certModal = document.getElementById("cert-modal");
+    if (!certModal) return;
+    if (document.getElementById("cq-download-cert-btn")) return;
+
+    const backBtn = Array.from(certModal.querySelectorAll("button")).find((b) =>
+      /back to world map/i.test((b.textContent || "").trim())
+    );
+
+    const dlBtn = document.createElement("button");
+    dlBtn.id = "cq-download-cert-btn";
+    dlBtn.type = "button";
+    dlBtn.className = backBtn ? backBtn.className : "btn-primary";
+    dlBtn.textContent = "⬇ Download Certificate";
+    dlBtn.style.marginRight = "10px";
+    dlBtn.style.background = "linear-gradient(135deg, #dc2626, #991b1b)";
+    dlBtn.style.color = "#ffffff";
+    dlBtn.style.fontWeight = "700";
+    dlBtn.style.border = "none";
+    dlBtn.style.cursor = "pointer";
+
+    dlBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      downloadCertificatePng();
+    });
+
+    if (backBtn && backBtn.parentElement) {
+      backBtn.parentElement.insertBefore(dlBtn, backBtn);
+    } else {
+      const card = certModal.querySelector(".card") || certModal;
+      card.appendChild(dlBtn);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", ensureDownloadButton);
+  new MutationObserver(ensureDownloadButton).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<!-- CQ_CERT_DOWNLOAD_END -->
 </body>
 </html>
