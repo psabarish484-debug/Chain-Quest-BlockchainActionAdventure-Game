@@ -517,6 +517,88 @@ canvas {
   animation: cqShakeAnim 0.22s ease-in-out;
 }
 /* CQ_POLISH_CSS_END */
+
+/* CQ_FIX_ALL_CSS_START */
+html, body {
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+canvas {
+  touch-action: none;
+  display: block;
+}
+
+/* Hide admin controls by default until THUNDERBOLT is entered */
+body:not(.admin-unlocked) [data-admin],
+body:not(.admin-unlocked) [data-admin-only],
+body:not(.admin-unlocked) .admin-only,
+body:not(.admin-unlocked) .admin-panel,
+body:not(.admin-unlocked) .admin-badge,
+body:not(.admin-unlocked) #adminPanel,
+body:not(.admin-unlocked) #adminBadge,
+body:not(.admin-unlocked) #adminBtn,
+body:not(.admin-unlocked) .admin-btn {
+  display: none !important;
+}
+
+#cqMuteBtn {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 9998;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Keep mute button clear of the top HUD and Worlds button */
+  #cqMuteBtn {
+    top: 42px !important;
+    right: 8px !important;
+    padding: 3px 8px !important;
+    font-size: 10px !important;
+    opacity: 0.85;
+  }
+
+  header, nav, [class*="hud"], [class*="top-bar"], [id*="hud"] {
+    padding: 2px 6px !important;
+    gap: 4px !important;
+    font-size: 10px !important;
+    min-height: unset !important;
+  }
+
+  /* Compact world/insight banners in horizontal mobile */
+  [class*="banner"], [class*="insight"], [class*="world-banner"], [class*="toast"], [id*="banner"] {
+    padding: 4px 10px !important;
+    margin-top: 2px !important;
+    font-size: 10px !important;
+    max-height: 46px !important;
+    overflow: hidden !important;
+  }
+
+  [class*="banner"] h1, [class*="banner"] h2, [class*="banner"] h3,
+  [class*="insight"] h1, [class*="insight"] h2, [class*="insight"] h3 {
+    font-size: 11px !important;
+    margin: 0 0 1px 0 !important;
+  }
+
+  /* Hide desktop keybind / control legend boxes in landscape mobile */
+  [class*="controls-guide"], [class*="keybind"], [class*="controls-bar"],
+  [class*="action-hints"], [class*="key-hints"], [class*="hotkeys"],
+  [id*="keybind"], [id*="controlsGuide"] {
+    display: none !important;
+  }
+}
+/* CQ_FIX_ALL_CSS_END */
 </style>
 </head>
 <body>
@@ -2777,5 +2859,170 @@ requestAnimationFrame(loop);
 })();
 </script>
 /* CQ_POLISH_JS_END */
+
+/* CQ_FIX_ALL_JS_START */
+<script>
+(function() {
+  const ADMIN_PASS = "THUNDERBOLT";
+  let keySeq = "";
+  let keyTimer = null;
+
+  function hideUnauthenticatedAdminButtons() {
+    if (document.body.classList.contains("admin-unlocked")) return;
+    const candidates = document.querySelectorAll("button, a, [role='button']");
+    candidates.forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (/^(👑\s*)?admin$/i.test(txt) || /^admin\s*(unlock|panel|mode)$/i.test(txt)) {
+        el.dataset.cqAdminTrigger = "1";
+        el.style.display = "none";
+      }
+    });
+  }
+
+  function openExistingAdminUIIfAny() {
+    const fnNames = ["openAdminModal", "openAdminPanel", "showAdminModal", "showAdminPanel", "toggleAdmin", "unlockAdmin", "unlockAdminMode", "onAdminUnlocked"];
+    for (const name of fnNames) {
+      if (typeof window[name] === "function") {
+        try { window[name](); } catch (_) {}
+      }
+    }
+    const adminEl = document.querySelector("#adminModal, #adminPanel, [class*='admin-modal'], [class*='admin-panel']");
+    if (adminEl) {
+      adminEl.style.display = "flex";
+      adminEl.classList.remove("hidden", "hide", "closed");
+    }
+  }
+
+  function setAdminUnlocked(active) {
+    window.__CHAIN_QUEST_ADMIN__ = Boolean(active);
+    document.body.classList.toggle("admin-unlocked", Boolean(active));
+    document.querySelectorAll("[data-cq-admin-trigger='1'], [data-admin], [data-admin-only], .admin-panel, .admin-badge, #adminPanel, #adminBadge").forEach((el) => {
+      el.style.display = active ? "" : "none";
+    });
+    if (active) {
+      openExistingAdminUIIfAny();
+    }
+  }
+
+  function promptThunderbolt() {
+    const entered = window.prompt("Enter Admin Password:");
+    if (entered === null) return;
+    if (entered.trim().toUpperCase() === ADMIN_PASS) {
+      setAdminUnlocked(true);
+      window.alert("Admin unlocked.");
+    } else {
+      window.alert("Incorrect password.");
+    }
+  }
+
+  // Desktop: press '2' then '3'
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
+    if (e.key === "2" || e.key === "3") {
+      keySeq += e.key;
+      clearTimeout(keyTimer);
+      keyTimer = setTimeout(() => { keySeq = ""; }, 950);
+      if (keySeq.endsWith("23")) {
+        keySeq = "";
+        clearTimeout(keyTimer);
+        promptThunderbolt();
+      }
+    } else {
+      keySeq = "";
+    }
+  });
+
+  // Mobile: long-press Leaderboard button
+  function bindLeaderboardLongPress() {
+    const candidates = Array.from(document.querySelectorAll("button, a, [role='button']"));
+    const lbBtn = candidates.find((el) => /leaderboard/i.test((el.textContent || "").trim()) && el.children.length <= 2);
+    if (!lbBtn || lbBtn.dataset.cqLpBound) return;
+    lbBtn.dataset.cqLpBound = "1";
+
+    let timer = null;
+    let triggered = false;
+
+    const start = () => {
+      triggered = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        triggered = true;
+        promptThunderbolt();
+      }, 650);
+    };
+
+    const cancel = () => clearTimeout(timer);
+
+    lbBtn.addEventListener("pointerdown", start);
+    lbBtn.addEventListener("pointerup", cancel);
+    lbBtn.addEventListener("pointerleave", cancel);
+    lbBtn.addEventListener("pointercancel", cancel);
+    lbBtn.addEventListener("click", (e) => {
+      if (triggered) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        triggered = false;
+      }
+    }, true);
+  }
+
+  // Hide landscape keybind legend cards that don't have explicit classes
+  function hideLandscapeKeybindBoxes() {
+    const isLandscapeMobile = window.matchMedia("(orientation: landscape) and (max-height: 540px)").matches;
+    const boxes = document.querySelectorAll("div, section, aside");
+    boxes.forEach((el) => {
+      if (el.id === "cqMuteBtn" || el.id === "cqExplorerBadge" || el.closest("#cqSummaryModal, #cqBossRecapModal, [class*='leaderboard'], [id*='leaderboard']")) return;
+      const t = (el.textContent || "");
+      const hasKeybindText = /Blade Slash.*\[J/i.test(t) || /Plasma Shot.*\[K/i.test(t) || /Dash.*\[Shift/i.test(t) || /Open Chest.*\[E/i.test(t);
+      if (hasKeybindText && el.children.length >= 2 && el.children.length <= 8 && t.length < 220) {
+        el.style.display = isLandscapeMobile ? "none" : "";
+      }
+    });
+  }
+
+  // Recover view cleanly after closing Leaderboard modal
+  function recoverAfterLeaderboardClose() {
+    setTimeout(() => {
+      const lbModal = document.querySelector("#leaderboardModal, [id*='leaderboard-modal'], [class*='leaderboard-modal']");
+      const isClosed = !lbModal || getComputedStyle(lbModal).display === "none" || lbModal.classList.contains("hidden");
+      if (isClosed) {
+        const canvas = document.querySelector("canvas");
+        if (canvas) {
+          canvas.style.display = "block";
+          canvas.style.visibility = "visible";
+          canvas.style.opacity = "1";
+        }
+        if (typeof window.resumeGame === "function") {
+          try { window.resumeGame(); } catch (_) {}
+        }
+      }
+    }, 50);
+  }
+
+  document.addEventListener("click", (e) => {
+    const target = e.target.closest("button, a, [role='button']");
+    if (!target) return;
+    const label = (target.textContent || "").trim().toLowerCase();
+    if (label.includes("close") || label === "×" || label === "x") {
+      recoverAfterLeaderboardClose();
+    }
+  }, true);
+
+  function runMaintenance() {
+    hideUnauthenticatedAdminButtons();
+    bindLeaderboardLongPress();
+    hideLandscapeKeybindBoxes();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    setAdminUnlocked(false);
+    runMaintenance();
+  });
+  window.addEventListener("resize", hideLandscapeKeybindBoxes);
+  new MutationObserver(runMaintenance).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+/* CQ_FIX_ALL_JS_END */
 </body>
 </html>
