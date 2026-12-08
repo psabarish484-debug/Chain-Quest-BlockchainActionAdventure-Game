@@ -2520,5 +2520,91 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- CQ_FINAL_STABLE_JS_END -->
+
+<!-- CQ_EASY_ENEMY_AI_START -->
+<script>
+(function() {
+  // Slow, telegraphed attack for small enemies on Easy mode only.
+  // Keeps patrol bounds, stun/defeat states, and all player controls untouched.
+  let lastNow = performance.now();
+
+  setInterval(() => {
+    const now = performance.now();
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    lastNow = now;
+
+    try {
+      if (typeof gameState === "string" && gameState !== "playing") return;
+      if (typeof currentDiff !== "string" || currentDiff !== "easy") return;
+      if (typeof player !== "object" || !player || !Array.isArray(enemies)) return;
+
+      const px = player.x + (player.w || 32) / 2;
+      const py = player.y + (player.h || 58) / 2;
+
+      for (const en of enemies) {
+        if (!en || en.hp <= 0) continue;
+        if ((en.stunTimer || 0) > 0 || (en.hitFlash || 0) > 0) {
+          en._easyWindup = 0;
+          en._easyLungeTimer = 0;
+          continue;
+        }
+
+        const ew = en.w || 34;
+        const eh = en.h || 46;
+        const ex = en.x + ew / 2;
+        const ey = en.y + eh / 2;
+        const dx = px - ex;
+        const dy = Math.abs(py - ey);
+
+        en._easyCd = Math.max(0, (en._easyCd || 0) - dt);
+
+        // If currently lunging slowly, keep moving within patrol bounds
+        if ((en._easyLungeTimer || 0) > 0) {
+          en._easyLungeTimer = Math.max(0, en._easyLungeTimer - dt);
+          const dir = en._easyDir || 1;
+          en.vx = dir * 130;
+          if (typeof en.minX === "number" && en.x <= en.minX) {
+            en.x = en.minX;
+            en.vx = Math.abs(en.vx);
+            en._easyLungeTimer = 0;
+          } else if (typeof en.maxX === "number" && en.x + ew >= en.maxX) {
+            en.x = en.maxX - ew;
+            en.vx = -Math.abs(en.vx);
+            en._easyLungeTimer = 0;
+          }
+          continue;
+        }
+
+        // If winding up (brief slow telegraph before attacking)
+        if ((en._easyWindup || 0) > 0) {
+          en._easyWindup = Math.max(0, en._easyWindup - dt);
+          en.vx = 0;
+          if (en._easyWindup === 0) {
+            const dir = dx >= 0 ? 1 : -1;
+            en._easyDir = dir;
+            en._easyLungeTimer = 0.34;
+            en._easyCd = 3.1;
+            en.vx = dir * 130;
+            if (typeof spawnBurst === "function") {
+              try { spawnBurst(ex + dir * (ew / 2), ey, "#fbbf24", 6); } catch (_) {}
+            }
+          }
+          continue;
+        }
+
+        // Start a slow telegraph when player is nearby on roughly the same level
+        if (en._easyCd <= 0 && Math.abs(dx) < 165 && dy < 65) {
+          const dir = dx >= 0 ? 1 : -1;
+          en._easyDir = dir;
+          en._easyWindup = 0.45;
+          en.vx = 0;
+          en.hitFlash = Math.max(en.hitFlash || 0, 0.12);
+        }
+      }
+    } catch (_) {}
+  }, 50);
+})();
+</script>
+<!-- CQ_EASY_ENEMY_AI_END -->
 </body>
 </html>
