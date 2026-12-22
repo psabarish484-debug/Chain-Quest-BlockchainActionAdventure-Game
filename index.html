@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>Chain Quest — 20-Level Blockchain Action Adventure</title>
 <style>
   :root {
@@ -174,10 +176,11 @@
   #lore-toast span { font-size: 13.5px; color: #e2e8f0; }
 
   #touch-controls {
-    position: fixed; bottom: 84px; left: 14px; right: 14px;
-    display: none; justify-content: space-between; z-index: 15; pointer-events: none;
+    position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 14px; right: 14px;
+    display: none; justify-content: space-between; align-items: flex-end; z-index: 15; pointer-events: none;
   }
   .touch-pad { display: flex; gap: 10px; pointer-events: auto; }
+  .touch-actions { display: grid; grid-template-columns: repeat(3, 54px); grid-auto-rows: 54px; gap: 8px; }
   .t-btn {
     width: 54px; height: 54px; border-radius: 50%;
     background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(56, 189, 248, 0.45);
@@ -185,8 +188,19 @@
     display: flex; align-items: center; justify-content: center;
   }
   .t-btn:active { background: rgba(56, 189, 248, 0.35); }
+  .t-btn.interact-ready { border-color: #fbbf24; box-shadow: 0 0 14px rgba(251, 191, 36, 0.55); }
   @media (pointer: coarse) {
     #touch-controls.active { display: flex; }
+    #action-bar { display: none !important; }
+  }
+  #rotate-hint {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 104px); transform: translateX(-50%);
+    display: none; z-index: 16; pointer-events: none;
+    background: rgba(10, 18, 34, 0.85); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 999px; padding: 4px 12px; font-size: 10.5px; color: #bae6fd; white-space: nowrap;
+  }
+  @media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+    #rotate-hint { display: block; }
   }
 
   table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
@@ -207,91 +221,76 @@ html, body {
   touch-action: none;
 }
 
-@media (max-width: 900px), (max-height: 520px) {
-  body {
-    font-size: 12px;
-  }
-
-  /* Keep HUD compact so it leaves room for the game canvas */
-  header, nav, [class*="hud"], [class*="top-bar"], [id*="hud"] {
-    padding: 4px 8px !important;
-    gap: 6px !important;
-    font-size: 11px !important;
-    flex-wrap: wrap !important;
-  }
-
-  /* Scale down helper/controls banners on smaller screens */
-  [class*="control"], [class*="hint"], [class*="banner"], [id*="control"] {
-    transform: scale(0.75);
-    transform-origin: bottom center;
-  }
-
-  /* Keep bottom prompts like [E] QUIZ above the bottom edge */
-  [class*="prompt"], [id*="prompt"] {
-    bottom: max(56px, calc(env(safe-area-inset-bottom) + 48px)) !important;
-    font-size: 11px !important;
-  }
-}
-
-@media (max-width: 640px) {
-  /* Hide desktop keybind guide cards on narrow mobile screens so playfield stays clear */
-  [class*="controls-guide"], [class*="keybind"], [class*="controls-bar"] {
-    display: none !important;
-  }
-}
-
-
-/* CHAIN_QUEST_MOBILE_RESPONSIVE */
-html, body {
-  width: 100%;
-  height: 100dvh;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  touch-action: none;
-}
-
-/* Both mobile portrait and mobile landscape */
-@media (max-width: 950px) and (pointer: coarse) {
-  header, nav, [class*="hud"], [class*="top-bar"], [id*="hud"] {
+/* Compact HUD on small or short screens */
+@media (max-width: 950px), (max-height: 560px) {
+  #hud {
     padding: 4px 8px !important;
     gap: 5px !important;
     font-size: 11px !important;
-    flex-wrap: wrap !important;
   }
-
+  .hud-group { gap: 5px !important; }
+  .pill { padding: 5px 9px; font-size: 11px; border-radius: 9px; }
+  #lore-toast { top: 54px; font-size: 11px; padding: 8px 12px; }
   [class*="prompt"], [id*="prompt"] {
     bottom: max(64px, calc(env(safe-area-inset-bottom) + 56px)) !important;
     font-size: 11px !important;
   }
 }
 
-/* Horizontal / Landscape on mobile */
-@media (orientation: landscape) and (max-height: 520px) {
-  header, nav, [class*="hud"], [class*="top-bar"], [id*="hud"] {
-    padding: 3px 8px !important;
-    gap: 4px !important;
-    font-size: 10px !important;
-  }
-
-  [class*="control"], [class*="hint"], [class*="banner"], [id*="control"] {
-    transform: scale(0.65);
-    transform-origin: bottom center;
-  }
-}
-
-/* Vertical / Portrait on mobile */
-@media (orientation: portrait) and (max-width: 600px) {
+@media (max-width: 640px) {
   [class*="controls-guide"], [class*="keybind"], [class*="controls-bar"] {
     display: none !important;
   }
+}
 
-  [class*="control"], [class*="hint"], [class*="banner"], [id*="control"] {
-    transform: scale(0.72);
-    transform-origin: bottom center;
-  }
+/* Portrait phones: keep the playfield clear */
+@media (orientation: portrait) and (max-width: 600px) {
+  .card { padding: 18px; border-radius: 16px; }
+  h1 { font-size: 34px; }
+  .diff-row { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 380px) {
+  .t-btn { width: 48px; height: 48px; font-size: 16px; }
+  .touch-actions { grid-template-columns: repeat(3, 48px); grid-auto-rows: 48px; gap: 6px; }
+}
+
+/* Short landscape: compress everything, never stack HUD on controls */
+@media (orientation: landscape) and (max-height: 560px) {
+  #hud { padding: 3px 8px !important; font-size: 10px !important; }
+  .pill { padding: 3px 7px; font-size: 10px; }
+  #lore-toast { top: 40px; max-width: 70%; font-size: 10px; padding: 5px 10px; }
+  #touch-controls.active { bottom: max(6px, env(safe-area-inset-bottom)); }
+  #touch-controls .t-btn { width: 44px; height: 44px; font-size: 15px; border-radius: 12px; }
+  .touch-actions { grid-template-columns: repeat(3, 44px); grid-auto-rows: 44px; gap: 6px; }
+  .overlay { padding: 8px; }
+  .card { max-height: 94vh; padding: 14px; }
+  .levels-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
 /* END_CHAIN_QUEST_MOBILE_RESPONSIVE */
+
+/* CQ_FINALE */
+.finale-card { max-width: 560px; text-align: center; border: 1px solid rgba(251, 191, 36, 0.55); overflow: hidden; position: relative; }
+.finale-card::before {
+  content: ""; position: absolute; inset: -40%;
+  background: conic-gradient(from 0deg, transparent, rgba(56, 189, 248, 0.12), transparent 30%, rgba(251, 191, 36, 0.18), transparent 60%);
+  animation: cq-spin 9s linear infinite; pointer-events: none;
+}
+.finale-card > * { position: relative; }
+.finale-glyph { font-size: 54px; color: var(--gold); animation: cq-pulse 1.8s ease-in-out infinite; }
+.finale-title {
+  font-size: clamp(34px, 7vw, 54px); letter-spacing: 4px; margin: 8px 0;
+  background: linear-gradient(135deg, #fff, #38bdf8 45%, #fbbf24);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: cq-glow 2.4s ease-in-out infinite;
+}
+.finale-sub { color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 430px; margin: 0 auto 12px; }
+.finale-stars { color: var(--gold); font-size: 34px; letter-spacing: 6px; margin: 8px 0; }
+.finale-stats { color: #e2e8f0; font-size: 13.5px; margin-bottom: 10px; }
+.finale-chain { display: inline-block; margin-top: 6px; padding: 6px 14px; border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 999px; color: #fde68a; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+@keyframes cq-spin { to { transform: rotate(360deg); } }
+@keyframes cq-pulse { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes cq-glow { 0%, 100% { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.35)); } 50% { filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.55)); } }
 
 
 
@@ -314,6 +313,7 @@ html, body {
     <div class="pill"><span>HP</span> <span class="hearts" id="hud-hearts">❤️❤️❤️❤️❤️</span></div>
     <div class="pill"><span>🪙</span> <span id="hud-coins">0</span></div>
     <div class="pill"><span>💠</span> <span id="hud-frags">0/3</span></div>
+    <div class="pill" id="hud-gas-pill" style="display:none; border-color:#fbbf24; color:#fbbf24;">⛽ Gas <span id="hud-gas">0%</span></div>
     <div class="pill" id="hud-key-pill" style="display:none; border-color:#fbbf24; color:#fbbf24;">🗝️ Boss Key</div>
     <div class="pill" id="hud-strange-pill" style="display:none; border-color:#f59e0b; background:rgba(146,64,14,0.65); color:#fde68a;">🌀 Eldritch Power Active!</div>
   </div>
@@ -340,12 +340,15 @@ html, body {
     <button class="t-btn" id="t-left">◀</button>
     <button class="t-btn" id="t-right">▶</button>
   </div>
-  <div class="touch-pad">
+  <div class="touch-pad touch-actions">
     <button class="t-btn" id="t-slash">⚔️</button>
     <button class="t-btn" id="t-shoot">🔫</button>
     <button class="t-btn" id="t-jump">▲</button>
+    <button class="t-btn" id="t-dash">⚡</button>
+    <button class="t-btn" id="t-interact">🔓</button>
   </div>
 </div>
+<div id="rotate-hint">↻ Rotate to portrait for the best view</div>
 
 <div id="title-modal" class="overlay">
   <div class="card title-hero">
@@ -379,7 +382,7 @@ html, body {
         </p>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn-sm" id="admin-btn" onclick="openAdminModal()">🔑 Admin</button>
+        <button class="btn-sm" id="admin-btn" style="display:none" onclick="openAdminModal()">🔑 Admin</button>
         <button class="btn-sm" onclick="openLeaderboard()">🏆 Leaderboard</button>
         <button class="btn-sm" onclick="openCertificate()">🎓 Certificate</button>
       </div>
@@ -453,10 +456,27 @@ html, body {
     <div class="badge" style="color:var(--emerald); border-color:var(--emerald);">Realm Secured!</div>
     <h2 id="win-title" style="font-size:28px; margin:6px 0;">World Cleared</h2>
     <div id="win-stars" style="font-size:32px; color:var(--gold); margin:10px 0;">★★★</div>
-    <p id="win-stats" style="color:var(--muted); font-size:14px; margin-bottom:20px;"></p>
+    <p id="win-stats" style="color:var(--muted); font-size:14px; margin-bottom:10px;"></p>
+    <p id="win-lore" style="color:#cbd5e1; font-size:12.5px; line-height:1.5; margin-bottom:16px;"></p>
     <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
       <button class="btn-primary" id="next-lvl-btn" onclick="goNextLevel()">Next World ▶</button>
       <button class="btn-secondary" onclick="openWorldMap()">World Map</button>
+    </div>
+  </div>
+</div>
+
+<div id="finale-modal" class="overlay hidden">
+  <div class="card finale-card">
+    <div class="finale-glyph">◈</div>
+    <div class="badge" style="color:var(--gold); border-color:var(--gold);">World 20 · ZK &amp; Modular Citadel</div>
+    <h2 class="finale-title">PROOF VERIFIED</h2>
+    <p class="finale-sub">The ZK-Prover Sovereign is defeated. Every layer of the modular stack answers to you.</p>
+    <div id="finale-stars" class="finale-stars">★★★</div>
+    <p id="finale-stats" class="finale-stats"></p>
+    <div class="finale-chain">⛓️ Verified by Chain</div>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px;">
+      <button class="btn-primary" onclick="openCertificate()">🎓 Grand Champion Certificate</button>
+      <button class="btn-secondary" onclick="openWorldMap()">🗺️ World Map</button>
     </div>
   </div>
 </div>
@@ -465,10 +485,10 @@ html, body {
   <div class="card" style="max-width:600px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <h2 style="font-size:22px;">🏆 Global Chain Quest Leaderboard</h2>
-      <button class="btn-sm" onclick="closeModals()">✕ Close</button>
+      <button class="btn-sm" onclick="closeLeaderboard()">✕ Close</button>
     </div>
     <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
-      Syncs with the Python FastAPI backend (<code>/api/leaderboard</code>) with automatic local fallback.
+      Syncs with the Python FastAPI backend (<code>/api/leaderboard</code>). The status line says whether the board is persisted or session-only; offline scores stay on this device.
     </p>
     <div style="display:flex; gap:8px; margin-bottom:14px;">
       <input type="text" id="player-name-input" placeholder="Enter your Explorer Name..." maxlength="24" />
@@ -503,55 +523,68 @@ html, body {
 </div>
 
 <script>
-let isAdminUnlocked = sessionStorage.getItem("cq_admin_auth") === "true";
+// Admin is session-only and never restored on load, so normal players always
+// start at World 1 with sequential unlocks.
+let isAdminUnlocked = false;
 
 function openAdminModal() {
   closeModals();
-  document.getElementById("admin-error").textContent = "";
-  document.getElementById("admin-pass-input").value = "";
-  if (isAdminUnlocked) {
-    document.getElementById("admin-locked-view").classList.add("hidden");
-    document.getElementById("admin-unlocked-view").classList.remove("hidden");
-  } else {
-    document.getElementById("admin-locked-view").classList.remove("hidden");
-    document.getElementById("admin-unlocked-view").classList.add("hidden");
-  }
+  const errEl = document.getElementById("admin-error");
+  const inputEl = document.getElementById("admin-pass-input");
+  if (errEl) errEl.textContent = "";
+  if (inputEl) inputEl.value = "";
+  document.getElementById("admin-locked-view").classList.toggle("hidden", isAdminUnlocked);
+  document.getElementById("admin-unlocked-view").classList.toggle("hidden", !isAdminUnlocked);
   document.getElementById("admin-modal").classList.remove("hidden");
-  setTimeout(() => document.getElementById("admin-pass-input")?.focus(), 50);
+  setTimeout(() => {
+    if (!isAdminUnlocked && inputEl) inputEl.focus();
+  }, 50);
 }
 
-async function verifyAdminKey() {
-  const val = document.getElementById("admin-pass-input").value.trim();
+function verifyAdminKey() {
+  const val = (document.getElementById("admin-pass-input").value || "").trim().toUpperCase();
+  const errEl = document.getElementById("admin-error");
   if (!val) return;
-  try {
-    const res = await fetch("/api/admin/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ passkey: val })
-    });
-    if (res.ok) {
-      isAdminUnlocked = true;
-      sessionStorage.removeItem("cq_admin_auth");
-      openWorldMap();
-    } else {
-      document.getElementById("admin-error").textContent = "⛔ Invalid Admin Passkey. Access denied.";
-    }
-  } catch {
-    if (val === "CHAINADMIN2026") {
-      isAdminUnlocked = true;
-      sessionStorage.removeItem("cq_admin_auth");
-      openWorldMap();
-    } else {
-      document.getElementById("admin-error").textContent = "⛔ Invalid Admin Passkey. Access denied.";
-    }
+  if (val === "THUNDERBOLT") {
+    isAdminUnlocked = true;
+    if (errEl) errEl.textContent = "";
+    openWorldMap();
+  } else if (errEl) {
+    errEl.textContent = "⛔ Invalid Admin Passkey. Access denied.";
   }
 }
 
 function revokeAdminUnlock() {
   isAdminUnlocked = false;
-  sessionStorage.removeItem("cq_admin_auth");
   openWorldMap();
 }
+
+// Long-press on any Leaderboard button opens Admin on touch devices.
+function bindAdminLongPress() {
+  if (!window.matchMedia || !matchMedia("(pointer: coarse)").matches) return;
+  document.querySelectorAll("button").forEach(btn => {
+    if (!/leaderboard/i.test(btn.textContent || "") || btn.dataset.cqAdminLp) return;
+    btn.dataset.cqAdminLp = "1";
+    let lpTimer = null;
+    let fired = false;
+    const start = () => {
+      fired = false;
+      clearTimeout(lpTimer);
+      lpTimer = setTimeout(() => { fired = true; openAdminModal(); }, 650);
+    };
+    const cancel = () => clearTimeout(lpTimer);
+    btn.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel", "pointermove"].forEach(ev => btn.addEventListener(ev, cancel));
+    btn.addEventListener("click", e => {
+      if (fired) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        fired = false;
+      }
+    }, true);
+  });
+}
+document.addEventListener("DOMContentLoaded", bindAdminLongPress);
 
 const WORLDS = [
   { id:1,  name:"Genesis Village",        topic:"Blocks, hashes, chains & decentralization", sky:["#0f172a","#1e3a8a","#38bdf8"], ground:"#15803d", accent:"#38bdf8", boss:"Genesis Block Golem",
@@ -716,16 +749,161 @@ const WORLDS = [
   }
 ];
 
-const SAVE_KEY = "chain_quest_v7_save";
-let saveData = JSON.parse(localStorage.getItem(SAVE_KEY) || "null") || {
-  unlocked: 1,
-  stars: {},
-  coins: 0,
-  playerName: ""
+// Extra questions per world: larger pools plus a one-line explanation for misses.
+const CQ_EXTRA_QUESTIONS = {
+  1: [
+    { q: "What property makes a hash function useful for blockchains?", opts: ["The same input always produces the same fixed-size output", "It encrypts files with a password", "It only works on images", "It needs a central server"], a: 0, hint: "Deterministic output is the key.", explain: "Hashes are deterministic: the same input always yields the same fixed-size fingerprint." },
+    { q: "What is the genesis block?", opts: ["The first block in a blockchain", "The newest block", "A wallet backup", "A smart contract"], a: 0, hint: "It is the ancestor of every block.", explain: "The genesis block is block zero, the root of the chain." },
+    { q: "Why is a blockchain called append-only?", opts: ["New blocks link to previous hashes and old data is not rewritten", "Anyone can delete blocks", "Only admins can add blocks", "It stores only text"], a: 0, hint: "Changing history would break every later hash.", explain: "Each block commits to its parent hash, so rewriting history breaks the chain." }
+  ],
+  2: [
+    { q: "What does a wallet signature prove without exposing the key?", opts: ["That you control the private key", "That you own a bank", "That the transaction is free", "That the network is centralized"], a: 0, hint: "Signatures are verified with the public key.", explain: "A valid signature proves key control while keeping the private key secret." },
+    { q: "Where should a seed phrase be stored?", opts: ["Offline in a secure backup", "In a public Discord message", "In your browser history", "In a shared screenshot folder"], a: 0, hint: "Anyone with it controls your funds.", explain: "Offline, private backups prevent remote theft." },
+    { q: "What is a hardware wallet's main advantage?", opts: ["Private keys stay offline away from browser malware", "It mines faster", "It gives free gas", "It reverses transactions"], a: 0, hint: "Keys never touch the online device.", explain: "Keeping keys offline blocks browser malware from stealing them." }
+  ],
+  3: [
+    { q: "What is a nonce in Bitcoin mining?", opts: ["A number miners change to find a valid block hash", "A wallet password", "A block reward", "A type of exchange"], a: 0, hint: "It is iterated until the hash meets the target.", explain: "Miners vary the nonce until the block hash is below the target." },
+    { q: "Why is Bitcoin considered scarce?", opts: ["Its supply is capped at 21 million coins", "It is backed by gold", "Only banks can hold it", "It is minted every second"], a: 0, hint: "The protocol fixes the maximum supply.", explain: "The 21 million cap plus halvings enforce digital scarcity." },
+    { q: "What does accumulated work in the longest chain signal?", opts: ["Security and consensus behind that history", "Faster internet", "Free transactions", "A central server"], a: 0, hint: "More work means more energy committed to that history.", explain: "Heavy accumulated work makes rewriting history expensive." }
+  ],
+  4: [
+    { q: "What is the EVM?", opts: ["A runtime that executes smart-contract bytecode", "A hardware wallet", "A mining pool", "A token standard"], a: 0, hint: "Ethereum Virtual Machine.", explain: "The EVM is the deterministic runtime for Ethereum contracts." },
+    { q: "What happens when a transaction reverts?", opts: ["Execution stops and its state changes are undone", "Blocks are deleted", "Coins are doubled", "The wallet closes"], a: 0, hint: "Failed calls roll back.", explain: "A revert undoes state changes, though gas spent is not refunded." },
+    { q: "Why does gas prevent spam?", opts: ["Every computation costs a fee", "It makes blocks empty", "It removes signatures", "It centralizes validators"], a: 0, hint: "Fees make attacks expensive.", explain: "Pricing computation makes flooding the network costly." }
+  ],
+  5: [
+    { q: "What is cryptographic sortition on Algorand?", opts: ["Random secret selection of committee members weighted by stake", "Alphabetical leader choice", "Paper ballot voting", "GPU mining"], a: 0, hint: "Randomness plus stake weight.", explain: "Sortition secretly picks committees proportionally to stake." },
+    { q: "Why is immediate finality valuable for payments?", opts: ["Confirmed settlement cannot be reversed", "It makes fees zero", "It hides balances", "It centralizes control"], a: 0, hint: "No waiting for more confirmations.", explain: "Finality means a confirmed transaction is irreversible." },
+    { q: "What does Pure Proof of Stake weight?", opts: ["Stake held in ALGO", "GPU count", "IP address", "Account age only"], a: 0, hint: "Stake, not hardware.", explain: "PPoS selects participants in proportion to their stake." }
+  ],
+  6: [
+    { q: "What does Proof of History provide?", opts: ["A verifiable ordering and clock of events", "A private bank", "A token standard", "A wallet"], a: 0, hint: "A historical record anyone can verify.", explain: "PoH creates a verifiable timestamp sequence for ordering." },
+    { q: "What is a Solana validator?", opts: ["A node that proposes and votes on blocks", "A mobile app", "A smart-contract language", "A bridge"], a: 0, hint: "It participates in consensus.", explain: "Validators secure the network by proposing and voting on blocks." },
+    { q: "Why can parallel execution raise throughput?", opts: ["Independent transactions run at the same time", "It removes signatures", "It uses one thread", "It skips consensus"], a: 0, hint: "Parallelism across independent work.", explain: "Parallel execution uses multiple cores for independent transactions." }
+  ],
+  7: [
+    { q: "What does peer-reviewed research add to a protocol?", opts: ["Design and security review before deployment", "Free tokens", "Central-bank approval", "Faster internet"], a: 0, hint: "Academic scrutiny.", explain: "Peer review catches design flaws before mainnet." },
+    { q: "In eUTXO, what is an output?", opts: ["A spendable box of value with optional data", "A bank account number", "A mining rig", "A wallet password"], a: 0, hint: "Like a Bitcoin UTXO with data attached.", explain: "eUTXO outputs are value boxes that scripts can enrich." },
+    { q: "What is stake delegation on Cardano?", opts: ["Assigning stake to a pool while keeping custody", "Selling your coins", "Burning keys", "Running an exchange"], a: 0, hint: "You keep your ADA.", explain: "Delegation earns rewards without giving up ownership." }
+  ],
+  8: [
+    { q: "What is the Relay Chain's role?", opts: ["Coordinates shared security and consensus", "Runs games only", "Stores NFTs", "Mints fiat"], a: 0, hint: "It is the hub.", explain: "The Relay Chain provides consensus and shared security." },
+    { q: "What is a parachain?", opts: ["A specialized chain connected to the Relay Chain", "A wallet address", "A token standard", "A bridge vault"], a: 0, hint: "Parallel chain.", explain: "Parachains are specialized chains secured by the Relay Chain." },
+    { q: "What does XCM enable?", opts: ["Messages and assets across consensus systems", "Email", "FTP", "SQL queries"], a: 0, hint: "Cross-Consensus Messaging.", explain: "XCM standardizes cross-chain messages and asset transfers." }
+  ],
+  9: [
+    { q: "What is CometBFT?", opts: ["A Byzantine-fault-tolerant consensus engine", "A wallet", "A token", "A DEX"], a: 0, hint: "Formerly Tendermint.", explain: "CometBFT provides BFT consensus for Cosmos chains." },
+    { q: "What is an app-chain?", opts: ["A blockchain specialized for one application", "A mobile app", "A centralized server", "A smart contract"], a: 0, hint: "One chain, one app.", explain: "App-chains tailor a whole chain to one application." },
+    { q: "Why do IBC light clients matter?", opts: ["They cryptographically verify another chain's state", "They store passwords", "They mine coins", "They send email"], a: 0, hint: "Verification without trust.", explain: "Light clients verify counterparty state without a trusted operator." }
+  ],
+  10: [
+    { q: "What does an Avalanche validator do?", opts: ["Stakes and votes on consensus", "Trades NFTs", "Runs a wallet app", "Creates subnets for free"], a: 0, hint: "It secures the network.", explain: "Validators stake AVAX and participate in consensus." },
+    { q: "What is the P-Chain for?", opts: ["Validators, staking and subnet management", "EVM contracts", "Asset exchange", "NFT storage"], a: 0, hint: "Platform Chain.", explain: "The P-Chain coordinates validators, staking and subnets." },
+    { q: "Why do subnets help scalability?", opts: ["Validators can specialize on specific chains", "They delete consensus", "They use one server", "They remove cryptography"], a: 0, hint: "Isolation reduces contention.", explain: "Subnets let chains isolate workloads and validator sets." }
+  ],
+  11: [
+    { q: "Where do rollups post data or proofs?", opts: ["Layer 1 (Ethereum)", "A private email server", "A bank database", "Their own isolated chain only"], a: 0, hint: "They inherit L1 security.", explain: "Rollups settle on L1, inheriting its security." },
+    { q: "Why do optimistic rollups have a challenge period?", opts: ["To allow fraud proofs before withdrawals finalize", "To slow users on purpose", "To mine Bitcoin", "To hide transactions"], a: 0, hint: "Assume valid, challenge if wrong.", explain: "The window lets anyone prove fraud before funds exit." },
+    { q: "What is a sequencer?", opts: ["A service that orders L2 transactions", "A hardware wallet", "A price oracle", "A validator password"], a: 0, hint: "It batches and orders.", explain: "Sequencers order and batch L2 transactions." }
+  ],
+  12: [
+    { q: "What is a payment channel?", opts: ["Off-chain transfers that settle on-chain", "A bank branch", "A mining pool", "A token standard"], a: 0, hint: "Open, transact, settle.", explain: "Channels move payments off-chain and settle the final balance on-chain." },
+    { q: "What is a Stellar anchor or issuer asset?", opts: ["A token representing an external asset", "A private key", "A block explorer", "A validator"], a: 0, hint: "It bridges fiat and crypto.", explain: "Anchors issue tokens that represent real-world assets." },
+    { q: "Why do payment ledgers keep a base reserve or tiny fee?", opts: ["To deter spam and keep the ledger sustainable", "To enrich banks", "To reward NFTs", "To slow all users"], a: 0, hint: "Anti-spam economics.", explain: "Small costs make ledger spam expensive." }
+  ],
+  13: [
+    { q: "What is a Move resource?", opts: ["A value that cannot be copied or implicitly discarded", "A wallet password", "A gas token", "A subnet"], a: 0, hint: "Linear types.", explain: "Move resources enforce ownership and prevent duplication." },
+    { q: "What does object-centric execution allow?", opts: ["Parallel transactions on independent objects", "All transactions serialized", "No signatures", "No consensus at all"], a: 0, hint: "Independent objects, independent txs.", explain: "Owned objects can be processed in parallel." },
+    { q: "Why is compiler-enforced asset safety valuable?", opts: ["It catches asset bugs before deployment", "It makes code slower", "It hides bugs", "It removes the need for tests"], a: 0, hint: "Catch errors early.", explain: "The type system blocks whole classes of asset bugs." }
+  ],
+  14: [
+    { q: "What is on-chain governance?", opts: ["Voting and upgrades executed by protocol rules", "A CEO deciding alone", "A bank approving changes", "A coin flip"], a: 0, hint: "Rules encoded on-chain.", explain: "Token holders vote and changes execute transparently." },
+    { q: "What is gossip-about-gossip in Hashgraph?", opts: ["Nodes share what they heard, building shared history", "A social media feed", "A mining algorithm", "A wallet backup"], a: 0, hint: "Everyone learns what everyone knows.", explain: "Gossiping gossip builds a fast shared history." },
+    { q: "Why does fair ordering matter?", opts: ["It reduces front-running based on transaction order", "It increases fees", "It hides transactions", "It centralizes nodes"], a: 0, hint: "Order can be exploited.", explain: "Fair ordering limits order-based front-running." }
+  ],
+  15: [
+    { q: "What is the oracle problem?", opts: ["Blockchains cannot natively fetch external data", "Oracles are illegal", "Smart contracts are slow", "Data is always free"], a: 0, hint: "Chains are isolated.", explain: "Deterministic chains need trusted bridges to outside data." },
+    { q: "What is a price feed?", opts: ["A stream of external market data for contracts", "A bank account", "A wallet", "A consensus algorithm"], a: 0, hint: "Live market data.", explain: "Price feeds deliver external prices to on-chain contracts." },
+    { q: "How does Chainlink VRF help games?", opts: ["It provides verifiable randomness", "It sets gas prices", "It signs transactions", "It stores NFTs"], a: 0, hint: "Fair random numbers.", explain: "VRF gives tamper-proof, verifiable randomness." }
+  ],
+  16: [
+    { q: "What is slippage?", opts: ["Price movement between quote and execution", "A failed wallet backup", "A type of NFT", "A consensus delay"], a: 0, hint: "The price moved.", explain: "Slippage is the gap between expected and executed price." },
+    { q: "What is TVL?", opts: ["Total value locked in a protocol", "Total validator latency", "Token voting limit", "Transaction volume ledger"], a: 0, hint: "Locked liquidity.", explain: "TVL measures assets locked in a protocol." },
+    { q: "What is liquidation in lending?", opts: ["Collateral is sold when a loan becomes unsafe", "Banks close accounts", "Tokens are burned", "A DAO vote"], a: 0, hint: "Collateral below threshold.", explain: "Liquidation protects lenders when collateral value falls." }
+  ],
+  17: [
+    { q: "What is NFT metadata?", opts: ["Data describing the token, often a URI", "The private key", "The gas fee", "The miner address"], a: 0, hint: "It describes the asset.", explain: "Metadata holds the name, image and traits of an NFT." },
+    { q: "What is a multisig treasury?", opts: ["Funds needing multiple approvals to move", "A single-password wallet", "A hardware wallet brand", "A token standard"], a: 0, hint: "Several signatures.", explain: "Multisig requires several signers, reducing single-key risk." },
+    { q: "What is a quorum?", opts: ["The minimum participation for a vote to count", "A type of NFT", "A wallet backup", "A gas limit"], a: 0, hint: "Enough voters.", explain: "Quorum prevents tiny groups from passing proposals." }
+  ],
+  18: [
+    { q: "What does revoking an approval do?", opts: ["Removes a contract's permission to spend your tokens", "Deletes your wallet", "Refunds gas", "Mints NFTs"], a: 0, hint: "Take back spending rights.", explain: "Revoking stops a contract from spending approved tokens." },
+    { q: "What is a malicious airdrop?", opts: ["A token interaction that triggers a wallet drainer", "Free safe money", "A mining reward", "A DAO proposal"], a: 0, hint: "If it looks too good...", explain: "Fake airdrops lure users into signing drainer approvals." },
+    { q: "Why check a URL before connecting a wallet?", opts: ["To avoid phishing sites that drain funds", "For faster internet", "To increase gas", "To mine coins"], a: 0, hint: "Lookalike domains.", explain: "Phishing domains steal signatures and approvals." }
+  ],
+  19: [
+    { q: "How is a wrapped asset backed?", opts: ["By collateral locked on the source chain", "By a bank guarantee", "By a mining reward", "By a DAO vote"], a: 0, hint: "Lock and mint.", explain: "Wrapped tokens are backed by locked originals." },
+    { q: "Why are bridge attestations risky?", opts: ["A small validator set can be compromised", "They are always trustless", "They use no keys", "They cannot move assets"], a: 0, hint: "Trust a committee...", explain: "If attestors are compromised, the bridge can be drained." },
+    { q: "What is a light-client bridge?", opts: ["It verifies the source chain's consensus directly", "It uses email confirmations", "It trusts one admin", "It burns tokens"], a: 0, hint: "Verify, don't trust.", explain: "Light clients verify source-chain state cryptographically." }
+  ],
+  20: [
+    { q: "What is a trusted setup?", opts: ["Initial parameters generated securely for some SNARKs", "A wallet password", "A consensus vote", "A bridge"], a: 0, hint: "Ceremony parameters.", explain: "Some SNARKs need a secure setup ceremony for their proving keys." },
+    { q: "What is data availability?", opts: ["Making transaction data publishable and retrievable for verification", "Storing data in a bank", "Hiding data forever", "Deleting blocks"], a: 0, hint: "Can verifiers get the data?", explain: "DA guarantees data needed to verify blocks is available." },
+    { q: "Why are ZK proofs powerful for scaling?", opts: ["They compress computation into a small verifiable proof", "They remove all cryptography", "They make blocks larger", "They centralize execution"], a: 0, hint: "Verify less work on L1.", explain: "A small proof can attest to huge off-chain computation." }
+  ]
 };
+WORLDS.forEach(w => {
+  (CQ_EXTRA_QUESTIONS[w.id] || []).forEach(q => w.qs.push(q));
+});
+
+// Realm-flavored mechanics layered onto the core platforming.
+const REALM_FEATURES = {
+  4: { gas: true },
+  5: { finality: true },
+  8: { relay: true },
+  10: { finality: true },
+  11: { gas: true },
+  12: { mev: true },
+  16: { gas: true, mev: true },
+  18: { mev: true },
+  19: { relay: true, mev: true },
+  20: { finality: true }
+};
+
+const SAVE_KEY = "chain_quest_v8_save";
+const LEGACY_SAVE_KEY = "chain_quest_v7_save";
+let saveData = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+if (!saveData) {
+  try {
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_SAVE_KEY) || "null");
+    if (legacy && typeof legacy === "object") saveData = { ...legacy, solved: {} };
+  } catch (_) {}
+}
+if (!saveData) {
+  saveData = { unlocked: 1, stars: {}, solved: {}, coins: 0, playerName: "" };
+}
 function persistSave() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
 }
+// One-time cleanup of older auto-unlock keys and session admin flags.
+try {
+  localStorage.removeItem("chain_quest_unlocked_worlds");
+  localStorage.removeItem("chain_quest_v7_save");
+  sessionStorage.removeItem("cq_admin_auth");
+} catch (_) {}
+// Normal players progress sequentially: never trust a stored "unlocked 20".
+(function migrateSave() {
+  if (!saveData.stars || typeof saveData.stars !== "object") saveData.stars = {};
+  if (!saveData.solved || typeof saveData.solved !== "object") saveData.solved = {};
+  const starWorlds = Object.keys(saveData.stars)
+    .map(Number)
+    .filter(n => !Number.isNaN(n) && saveData.stars[n] > 0);
+  // Only a contiguous cleared prefix unlocks the next world.
+  let cleared = 0;
+  while (cleared < 20 && saveData.stars[cleared + 1] > 0) cleared++;
+  saveData.unlocked = Math.min(20, Math.max(1, cleared + 1));
+  persistSave();
+})();
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -737,20 +915,31 @@ window.addEventListener("resize", () => {
 });
 
 const keys = {};
-window.addEventListener("keydown", e => {
-  if (e.ctrlKey && e.shiftKey && e.code === "THUNDERBOLT") {
-    e.preventDefault();
+let adminSeq = "";
+let adminSeqTimer = null;
+function handleAdminSequence(e) {
+  if (e.key !== "2" && e.key !== "3") { adminSeq = ""; return; }
+  adminSeq = (adminSeq + e.key).slice(-2);
+  clearTimeout(adminSeqTimer);
+  adminSeqTimer = setTimeout(() => { adminSeq = ""; }, 900);
+  if (adminSeq === "23") {
+    adminSeq = "";
+    clearTimeout(adminSeqTimer);
     openAdminModal();
-    return;
   }
+}
+window.addEventListener("keydown", e => {
+  const tag = ((e.target && e.target.tagName) || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || (e.target && e.target.isContentEditable)) return;
+  handleAdminSequence(e);
   keys[e.code] = true;
   if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code) && gameState === "playing") e.preventDefault();
-  if (gameState === "playing") {
-    if (e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT") tryJump();
-    if (e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT") trySlash();
-    if (e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT") tryShoot();
-    if (e.code === "THUNDERBOLT" || e.code === "THUNDERBOLT") tryDash();
-    if (e.code === "THUNDERBOLT") tryInteract();
+  if (gameState === "playing" && !e.repeat) {
+    if (e.code === "KeyW" || e.code === "Space" || e.code === "ArrowUp") tryJump();
+    else if (e.code === "KeyJ") trySlash();
+    else if (e.code === "KeyK") tryShoot();
+    else if (e.code === "ShiftLeft" || e.code === "ShiftRight") tryDash();
+    else if (e.code === "KeyE") tryInteract();
   }
 });
 window.addEventListener("keyup", e => { keys[e.code] = false; });
@@ -760,18 +949,27 @@ canvas.addEventListener("mousedown", e => {
   if (e.button === 0) trySlash();
   if (e.button === 2) tryShoot();
 });
-canvas.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("contextmenu", e => {
+  if (e.target.closest("input, textarea")) return;
+  e.preventDefault();
+});
 
 function bindTouch(id, downFn, upFn) {
   const el = document.getElementById(id);
-  el.addEventListener("touchstart", e => { e.preventDefault(); downFn(); });
-  if (upFn) el.addEventListener("touchend", e => { e.preventDefault(); upFn(); });
+  if (!el) return;
+  el.addEventListener("touchstart", e => { e.preventDefault(); downFn(); }, { passive: false });
+  if (upFn) {
+    el.addEventListener("touchend", e => { e.preventDefault(); upFn(); }, { passive: false });
+    el.addEventListener("touchcancel", e => { e.preventDefault(); upFn(); }, { passive: false });
+  }
 }
 bindTouch("t-left", () => keys["ArrowLeft"] = true, () => keys["ArrowLeft"] = false);
 bindTouch("t-right", () => keys["ArrowRight"] = true, () => keys["ArrowRight"] = false);
 bindTouch("t-jump", () => tryJump());
 bindTouch("t-slash", () => trySlash());
 bindTouch("t-shoot", () => tryShoot());
+bindTouch("t-dash", () => tryDash());
+bindTouch("t-interact", () => tryInteract());
 
 let gameState = "title";
 let selectedWorldId = 1;
@@ -784,6 +982,10 @@ let time = 0;
 let inRift = false;
 let savedMainState = null;
 let sorcerer = { x: 0, y: 0, timer: 0, shootCd: 0, assistsPlayer: false };
+let riftCooldown = 0;
+let gasPressure = 0;
+let gasActive = false;
+let relayTowers = [];
 
 let player = {};
 let platforms = [];
@@ -869,9 +1071,11 @@ function goNextLevel() {
 function openCertificate() {
   closeModals();
   const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
+  const worldsCleared = Object.keys(saveData.stars).filter(id => saveData.stars[id] > 0).length;
+  const perfectWorlds = Object.keys(saveData.stars).filter(id => saveData.stars[id] >= 3).length;
   document.getElementById("cert-name").value = saveData.playerName || "";
   document.getElementById("cert-summary").textContent =
-    `Total Stars Earned: ${totalStars} / 60 ★  |  Treasury Coins: ${saveData.coins} 🪙`;
+    `Grand Champion: ${worldsCleared}/20 worlds cleared · ${perfectWorlds} perfect worlds · ${totalStars}/60 ★ · ${saveData.coins} 🪙`;
   document.getElementById("cert-modal").classList.remove("hidden");
 }
 
@@ -885,6 +1089,11 @@ function startLevel(diff) {
   gameState = "playing";
   inRift = false;
   savedMainState = null;
+  riftCooldown = 0;
+  gasPressure = 0;
+  gasActive = !!(REALM_FEATURES[currentWorld.id] || {}).gas;
+  const gasPill = document.getElementById("hud-gas-pill");
+  if (gasPill) gasPill.style.display = gasActive ? "flex" : "none";
 
   const maxHp = diff === "easy" ? 6 : diff === "intermediate" ? 5 : 4;
   player = {
@@ -935,7 +1144,12 @@ function buildMainWorld() {
     { x: 2050, y: groundY - 220, w: 180 },
     { x: 2620, y: groundY - 145, w: 180 }
   ];
-  floaters.forEach(f => platforms.push({ x: f.x, y: f.y, w: f.w, h: 26, type: "floating" }));
+  const feats = REALM_FEATURES[currentWorld.id] || {};
+  floaters.forEach((f, i) => platforms.push({
+    x: f.x, y: f.y, w: f.w, h: 26, type: "floating",
+    finality: !!feats.finality && i % 3 === 1,
+    phaseOffset: i * 1.13
+  }));
 
   lores = [
     { x: 240, y: groundY - 56, idx: 0, read: false },
@@ -959,6 +1173,18 @@ function buildMainWorld() {
     { x: 1020, y: groundY - 186, w: 34, h: 46, qIdx: 1 },
     { x: 2300, y: groundY - 46, w: 34, h: 46, qIdx: 2 }
   ];
+
+  relayTowers = [];
+  if (feats.relay) {
+    relayTowers = [
+      { x: 700, y: groundY - 78, w: 30, h: 78, active: false },
+      { x: 1700, y: groundY - 78, w: 30, h: 78, active: false }
+    ];
+  }
+  if (feats.mev) {
+    pickups.push({ x: 930, y: groundY - 120, kind: "mev" });
+    pickups.push({ x: 2150, y: groundY - 200, kind: "mev" });
+  }
 
   const speedMult = currentDiff === "easy" ? 0.65 : currentDiff === "intermediate" ? 0.85 : 1.05;
   const enemySpots = [
@@ -992,7 +1218,7 @@ function buildMainWorld() {
     vx: 58 * speedMult,
     minX: 2820, maxX: 3380,
     hp: bossHp, maxHp: bossHp,
-    shootCd: 1.9, hitFlash: 0, stunTimer: 0, defeated: false
+    shootCd: 1.9, hitFlash: 0, stunTimer: 0, phase: 1, defeated: false
   };
 
   exitPortal = { x: 3480, y: groundY - 96, w: 54, h: 86 };
@@ -1000,6 +1226,9 @@ function buildMainWorld() {
 
 function enterMysticRift() {
   if (inRift) return;
+  // Consume the rift you entered so exiting can't immediately pull you back in.
+  const riftIdx = rifts.findIndex(r => Math.hypot((player.x + 16) - r.x, (player.y + 28) - r.y) < 90);
+  if (riftIdx >= 0) rifts.splice(riftIdx, 1);
   inRift = true;
   savedMainState = {
     px: player.x, py: player.y,
@@ -1011,6 +1240,7 @@ function enterMysticRift() {
     fragments: [...fragments],
     pickups: [...pickups],
     rifts: [...rifts],
+    relayTowers: [...relayTowers],
     boss: boss,
     exitPortal: exitPortal
   };
@@ -1035,6 +1265,7 @@ function enterMysticRift() {
   lores = [];
   fragments = [];
   rifts = [];
+  relayTowers = [];
   boss = null;
   projectiles = [];
 
@@ -1057,8 +1288,9 @@ function enterMysticRift() {
 
 function openStrangeQuiz() {
   gameState = "quiz";
-  const qObj = currentWorld.qs[Math.floor(Math.random() * currentWorld.qs.length)];
-  activeQuiz = { kind: "strange", index: 0, qObj };
+  const qIdx = pickQuestionIndex(currentWorld.id);
+  const qObj = currentWorld.qs[qIdx];
+  activeQuiz = { kind: "strange", index: 0, qObj, qIdx, answered: false };
 
   document.getElementById("quiz-type-badge").textContent = "🌀 Sorcerer Supreme Mystic Trial";
   document.getElementById("quiz-question").textContent =
@@ -1073,8 +1305,7 @@ function openStrangeQuiz() {
     hintEl.classList.add("hidden");
   }
 
-  const indexedOpts = qObj.opts.map((text, idx) => ({ text, isCorrect: idx === qObj.a }));
-  indexedOpts.sort(() => Math.random() - 0.5);
+  const indexedOpts = shuffleArray(qObj.opts.map((text, idx) => ({ text, isCorrect: idx === qObj.a })));
 
   const optsContainer = document.getElementById("quiz-options");
   optsContainer.innerHTML = "";
@@ -1090,8 +1321,16 @@ function openStrangeQuiz() {
 }
 
 function handleStrangeAnswer(isCorrect) {
+  if (!activeQuiz || activeQuiz.answered) return;
+  activeQuiz.answered = true;
+  document.querySelectorAll("#quiz-options .quiz-opt").forEach(b => {
+    b.disabled = true;
+    b.style.opacity = "0.7";
+  });
   const fb = document.getElementById("quiz-feedback");
+  const why = activeQuiz.qObj.explain || activeQuiz.qObj.hint || "";
   if (isCorrect) {
+    markQuestionSolved(currentWorld.id, activeQuiz.qIdx);
     player.strangePower = true;
     sorcerer.assistsPlayer = false;
     fb.style.color = "var(--gold)";
@@ -1100,18 +1339,19 @@ function handleStrangeAnswer(isCorrect) {
     player.strangePower = false;
     sorcerer.assistsPlayer = true;
     fb.style.color = "var(--accent)";
-    fb.textContent = "🌀 \"Let us fight together!\" The Sorcerer Supreme is flying beside you to blast the Void Sentinels!";
+    fb.textContent = `🌀 "Let us fight together!" ${why} The Sorcerer Supreme flies beside you!`;
   }
   updateHUD();
   setTimeout(() => {
     closeModals();
     gameState = "playing";
-  }, 1150);
+  }, 1500);
 }
 
 function exitMysticRift() {
   if (!inRift || !savedMainState) return;
   inRift = false;
+  riftCooldown = 2.0;
   platforms = savedMainState.platforms;
   enemies = savedMainState.enemies;
   chests = savedMainState.chests;
@@ -1120,6 +1360,7 @@ function exitMysticRift() {
   fragments = savedMainState.fragments;
   pickups = savedMainState.pickups;
   rifts = savedMainState.rifts;
+  relayTowers = savedMainState.relayTowers || [];
   boss = savedMainState.boss;
   exitPortal = savedMainState.exitPortal;
   player.x = savedMainState.px;
@@ -1215,10 +1456,21 @@ function isNearInteractable() {
     const r = rifts[i];
     if (Math.hypot((player.x + 16) - r.x, (player.y + 28) - r.y) < 85) return true;
   }
+  for (const t of relayTowers) {
+    if (!t.active && Math.hypot((player.x + 16) - (t.x + t.w / 2), (player.y + 28) - (t.y + t.h / 2)) < 90) return true;
+  }
   return false;
 }
 
 function tryInteract() {
+  for (const t of relayTowers) {
+    if (!t.active && Math.hypot((player.x + 16) - (t.x + t.w / 2), (player.y + 28) - (t.y + t.h / 2)) < 90) {
+      t.active = true;
+      spawnBurst(t.x + t.w / 2, t.y + t.h / 2, "#22d3ee", 26);
+      showLore("🔗 Relay Online", `${relayTowers.filter(x => x.active).length}/${relayTowers.length} bridge relays active.`);
+      return;
+    }
+  }
   for (let i = 0; i < chests.length; i++) {
     const c = chests[i];
     if (Math.hypot((player.x + 16) - (c.x + 19), (player.y + 28) - (c.y + 19)) < 85) {
@@ -1244,11 +1496,36 @@ function tryInteract() {
 
 let activeQuiz = null;
 
+function shuffleArray(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pickQuestionIndex(worldId) {
+  const qs = WORLDS[worldId - 1].qs;
+  const solved = new Set(saveData.solved[worldId] || []);
+  const unsolved = qs.map((_, i) => i).filter(i => !solved.has(i));
+  const pool = unsolved.length ? unsolved : qs.map((_, i) => i);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function markQuestionSolved(worldId, qIdx) {
+  if (!Array.isArray(saveData.solved[worldId])) saveData.solved[worldId] = [];
+  if (!saveData.solved[worldId].includes(qIdx)) {
+    saveData.solved[worldId].push(qIdx);
+    persistSave();
+  }
+}
+
 function openQuiz(kind, index) {
   gameState = "quiz";
-  const target = kind === "chest" ? chests[index] : shrines[index];
-  const qObj = currentWorld.qs[target.qIdx % currentWorld.qs.length];
-  activeQuiz = { kind, index, qObj };
+  const qIdx = pickQuestionIndex(currentWorld.id);
+  const qObj = currentWorld.qs[qIdx];
+  activeQuiz = { kind, index, qObj, qIdx, answered: false };
 
   document.getElementById("quiz-type-badge").textContent =
     kind === "chest" ? "🔐 Encrypted Treasure Chest" : "💚 Restorative Healing Shrine";
@@ -1263,8 +1540,7 @@ function openQuiz(kind, index) {
     hintEl.classList.add("hidden");
   }
 
-  const indexedOpts = qObj.opts.map((text, idx) => ({ text, isCorrect: idx === qObj.a }));
-  indexedOpts.sort(() => Math.random() - 0.5);
+  const indexedOpts = shuffleArray(qObj.opts.map((text, idx) => ({ text, isCorrect: idx === qObj.a })));
 
   const optsContainer = document.getElementById("quiz-options");
   optsContainer.innerHTML = "";
@@ -1280,21 +1556,27 @@ function openQuiz(kind, index) {
 }
 
 function handleQuizAnswer(isCorrect) {
+  if (!activeQuiz || activeQuiz.answered) return;
+  activeQuiz.answered = true;
+  document.querySelectorAll("#quiz-options .quiz-opt").forEach(b => {
+    b.disabled = true;
+    b.style.opacity = "0.7";
+  });
   const fb = document.getElementById("quiz-feedback");
   if (!isCorrect) {
-    const target = activeQuiz.kind === "chest" ? chests[activeQuiz.index] : shrines[activeQuiz.index];
-    if (target) target.qIdx = (target.qIdx + 1) % currentWorld.qs.length;
     player.hp = Math.max(1, player.hp - 1);
     updateHUD();
+    const why = activeQuiz.qObj.explain || activeQuiz.qObj.hint || "";
     fb.style.color = "var(--crimson)";
-    fb.textContent = "✗ Incorrect! -1 HP. The lock rotated to a new question—try again!";
+    fb.textContent = `✗ Incorrect! -1 HP. ${why} This question stays in rotation.`;
     setTimeout(() => {
       closeModals();
       gameState = "playing";
-    }, 1050);
+    }, 1500);
     return;
   }
 
+  markQuestionSolved(currentWorld.id, activeQuiz.qIdx);
   fb.style.color = "var(--emerald)";
   fb.textContent = "✓ Verified On-Chain! Claiming rewards...";
 
@@ -1328,6 +1610,7 @@ function handleQuizAnswer(isCorrect) {
         spawnBurst(s.x + 17, s.y + 23, "#34d399", 32);
         player.hp = Math.min(player.maxHp, player.hp + 2);
         saveData.coins += 25;
+        gasPressure = Math.max(0, gasPressure - 20);
         persistSave();
         showLore("💚 Shrine Absorbed", "Restored +2 Hearts & +25 Coins! The shrine dissolved into pure energy.");
       }
@@ -1350,6 +1633,22 @@ function loop(now) {
 }
 
 function update(dt) {
+  if (riftCooldown > 0) riftCooldown -= dt;
+  if (gasActive && !inRift) {
+    gasPressure = Math.min(100, gasPressure + dt * 3.2);
+    if (gasPressure >= 100) {
+      gasPressure = 25;
+      damagePlayer(1);
+      showLore("⛽ Gas Spike!", "Fee pressure drained a heart. Collect coins or a shrine to relieve gas.");
+    }
+    const gasEl = document.getElementById("hud-gas");
+    const gasPill = document.getElementById("hud-gas-pill");
+    if (gasEl) gasEl.textContent = Math.round(gasPressure) + "%";
+    if (gasPill) {
+      gasPill.style.borderColor = gasPressure > 75 ? "#fb7185" : "#fbbf24";
+      gasPill.style.color = gasPressure > 75 ? "#fb7185" : "#fbbf24";
+    }
+  }
   if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
   if (player.slashTimer > 0) player.slashTimer -= dt;
   if (player.shootCd > 0) player.shootCd -= dt;
@@ -1378,6 +1677,7 @@ function update(dt) {
 
   player.onGround = false;
   for (const p of platforms) {
+    if (isPlatformPending(p)) continue;
     if (player.vy >= 0 &&
         player.x + player.w - 6 > p.x &&
         player.x + 6 < p.x + p.w &&
@@ -1400,12 +1700,11 @@ function update(dt) {
   const targetCam = Math.max(0, player.x - W * 0.34);
   cameraX += (targetCam - cameraX) * Math.min(1, dt * 8);
 
-  const interactBtn = document.getElementById("btn-interact");
-  if (isNearInteractable()) {
-    interactBtn.classList.add("interact-ready");
-  } else {
-    interactBtn.classList.remove("interact-ready");
-  }
+  const nearInteractable = isNearInteractable();
+  ["btn-interact", "t-interact"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("interact-ready", nearInteractable);
+  });
 
   if (inRift) {
     sorcerer.timer += dt * 3;
@@ -1449,7 +1748,7 @@ function update(dt) {
 
   for (let i = 0; i < rifts.length; i++) {
     const r = rifts[i];
-    if (Math.hypot((player.x + 16) - r.x, (player.y + 28) - r.y) < 46) {
+    if (riftCooldown <= 0 && Math.hypot((player.x + 16) - r.x, (player.y + 28) - r.y) < 46) {
       enterMysticRift();
       break;
     }
@@ -1460,7 +1759,12 @@ function update(dt) {
     if (Math.hypot((player.x + 16) - pk.x, (player.y + 28) - pk.y) < 44) {
       if (pk.kind === "coin") {
         saveData.coins += 15;
+        gasPressure = Math.max(0, gasPressure - 5);
         persistSave();
+      } else if (pk.kind === "mev") {
+        saveData.coins = Math.max(0, saveData.coins - 10);
+        persistSave();
+        showLore("🤖 MEV Sandwich Bot!", "A front-running bot captured your pickup. -10 coins. Verify before you ape.");
       } else if (pk.kind === "astral_shard") {
         saveData.coins += 35;
         persistSave();
@@ -1485,21 +1789,49 @@ function update(dt) {
 
   for (let i = enemies.length - 1; i >= 0; i--) {
     const en = enemies[i];
+    const isEasy = currentDiff === "easy";
+    const isInter = currentDiff === "intermediate";
     if (en.hitFlash > 0) en.hitFlash -= dt;
     if (en.stunTimer > 0) {
       en.stunTimer -= dt;
     } else {
+      // Intermediate foes gently drift toward the player, but never past patrol bounds.
+      if (isInter && en.kind !== "void_sentinel" &&
+          Math.abs(player.x - en.x) < 440 && Math.abs(player.y - en.y) < 140) {
+        const dir = player.x >= en.x ? 1 : -1;
+        const room = dir > 0 ? (en.maxX - (en.x + en.w)) : (en.x - en.minX);
+        if (room > 4) en.vx = dir * Math.max(60, Math.abs(en.vx));
+      }
       en.x += en.vx * dt;
-      if (en.x < en.minX) { en.x = en.minX; en.vx = Math.abs(en.vx); }
-      if (en.x > en.maxX) { en.x = en.maxX; en.vx = -Math.abs(en.vx); }
+      if (typeof en.minX === "number" && en.x < en.minX) { en.x = en.minX; en.vx = Math.abs(en.vx); }
+      if (typeof en.maxX === "number" && en.x + en.w > en.maxX) { en.x = en.maxX - en.w; en.vx = -Math.abs(en.vx); }
     }
 
-    if ((currentDiff === "hard" || en.kind === "void_sentinel") && en.stunTimer <= 0) {
-      en.shootCd -= dt;
-      if (en.shootCd <= 0 && Math.abs(player.x - en.x) < 460) {
-        en.shootCd = 2.5;
-        const dir = player.x < en.x ? -1 : 1;
-        projectiles.push({ x: en.x + 16, y: en.y + 22, vx: dir * 260, vy: 0, fromPlayer: false, dmg: 1, color: "#fb7185" });
+    const dx = player.x - en.x;
+    const dy = Math.abs(player.y - en.y);
+    if (en.stunTimer <= 0) {
+      if ((isEasy || isInter) && en.kind !== "void_sentinel") {
+        // Slow red-dot projectile on Easy, medium on Intermediate.
+        en.dotCd = Math.max(0, (en.dotCd === undefined ? 1.2 : en.dotCd) - dt);
+        const rangeX = isEasy ? 360 : 440;
+        const rangeY = isEasy ? 110 : 140;
+        if (en.dotCd <= 0 && Math.abs(dx) < rangeX && dy < rangeY) {
+          en.dotCd = isEasy ? 3.5 : 2.1;
+          const dir = dx >= 0 ? 1 : -1;
+          projectiles.push({
+            x: en.x + en.w / 2 + dir * (en.w / 2 + 4), y: en.y + en.h / 2 - 2,
+            vx: dir * (isEasy ? 175 : 250), vy: 0,
+            fromPlayer: false, dmg: 1, color: "#fb7185"
+          });
+        }
+      } else if (currentDiff === "hard" || en.kind === "void_sentinel") {
+        // Hard enemies and rift sentinels keep their original behavior.
+        en.shootCd -= dt;
+        if (en.shootCd <= 0 && Math.abs(player.x - en.x) < 460) {
+          en.shootCd = 2.5;
+          const dir = player.x < en.x ? -1 : 1;
+          projectiles.push({ x: en.x + 16, y: en.y + 22, vx: dir * 260, vy: 0, fromPlayer: false, dmg: 1, color: "#fb7185" });
+        }
       }
     }
 
@@ -1510,6 +1842,7 @@ function update(dt) {
 
     if (en.hp <= 0) {
       saveData.coins += 15;
+      gasPressure = Math.max(0, gasPressure - 6);
       persistSave();
       spawnBurst(en.x + 17, en.y + 23, "#fb7185", 22);
       enemies.splice(i, 1);
@@ -1534,6 +1867,31 @@ function update(dt) {
       projectiles.push({ x: boss.x + 30, y: boss.y + 42, vx: dir * 290, vy: 0, fromPlayer: false, dmg: 1, color: "#f43f5e" });
     }
 
+    const hpRatio = boss.hp / boss.maxHp;
+    const nextPhase = hpRatio <= 0.34 ? 3 : hpRatio <= 0.67 ? 2 : 1;
+    if (nextPhase > (boss.phase || 1)) {
+      boss.phase = nextPhase;
+      boss.shootCd = 0.5;
+      screenShake = 0.3;
+      const shots = 8 + nextPhase * 4;
+      for (let k = 0; k < shots; k++) {
+        const ang = (Math.PI * 2 * k) / shots;
+        projectiles.push({
+          x: boss.x + boss.w / 2, y: boss.y + boss.h / 2,
+          vx: Math.cos(ang) * (170 + nextPhase * 45), vy: Math.sin(ang) * (170 + nextPhase * 45),
+          fromPlayer: false, dmg: 1, color: "#f43f5e"
+        });
+      }
+      if (currentWorld.id === 20 && nextPhase === 2 && enemies.length < 4) {
+        enemies.push({
+          x: boss.x - 150, y: boss.y - 10, w: 42, h: 56, vx: 70,
+          minX: boss.minX, maxX: boss.maxX, hp: 4, maxHp: 4,
+          kind: "void_sentinel", shootCd: 1.4, hitFlash: 0, stunTimer: 0
+        });
+      }
+      showLore(`⚡ Phase ${nextPhase}: ${currentWorld.boss}`, nextPhase === 3 ? "Final phase! The citadel itself is proving under pressure." : "The guardian adapts its attack pattern!");
+    }
+
     if (player.slashTimer <= 0 && boss.stunTimer <= 0 &&
         rectsOverlap(player.x + 4, player.y + 4, player.w - 8, player.h - 8, boss.x, boss.y, boss.w, boss.h)) {
       damagePlayer(1);
@@ -1546,6 +1904,12 @@ function update(dt) {
       persistSave();
       screenShake = 0.35;
       spawnBurst(boss.x + 34, boss.y + 46, "#fbbf24", 48);
+      if (currentWorld.id === 20) {
+        screenShake = 0.7;
+        for (let k = 0; k < 40; k++) {
+          spawnBurst(boss.x + Math.random() * boss.w, boss.y + Math.random() * boss.h, k % 2 ? "#fbbf24" : "#38bdf8", 3);
+        }
+      }
       showLore(`🏆 ${currentWorld.boss} Defeated!`, "Step into the glowing Exit Portal to complete this world!");
       updateHUD();
     }
@@ -1601,10 +1965,12 @@ function update(dt) {
       } else {
         showLore("🌀 Astral Seal Active", "Defeat the Void Sentinels before returning through the portal!");
       }
-    } else if (boss && boss.defeated) {
-      completeLevel();
-    } else {
+    } else if (!boss || !boss.defeated) {
       showLore("🔒 Portal Locked", `Defeat ${currentWorld.boss} guarding the citadel first!`);
+    } else if (relayTowers.some(t => !t.active)) {
+      showLore("🔒 Bridge Not Finalized", "Activate every relay tower with [E] before crossing.");
+    } else {
+      completeLevel();
     }
   }
 }
@@ -1635,9 +2001,30 @@ function completeLevel() {
   document.getElementById("win-stars").textContent = "★".repeat(earnedStars) + "☆".repeat(3 - earnedStars);
   document.getElementById("win-stats").textContent =
     `Fragments Collected: ${player.frags}/3  •  Total Treasury Coins: ${saveData.coins}`;
+  document.getElementById("win-lore").textContent =
+    `Protocol recap: ${currentWorld.lore.join(" ")}`;
   document.getElementById("next-lvl-btn").textContent =
     currentWorld.id < 20 ? `World ${currentWorld.id + 1} ▶` : "🎓 View Certificate";
-  document.getElementById("win-modal").classList.remove("hidden");
+  if (currentWorld.id === 20) {
+    showFinale(earnedStars);
+  } else {
+    document.getElementById("win-modal").classList.remove("hidden");
+  }
+}
+
+function showFinale(earnedStars) {
+  gameState = "finale";
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("action-bar").style.display = "none";
+  document.getElementById("touch-controls").classList.remove("active");
+  const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
+  document.getElementById("finale-stars").textContent = "★".repeat(earnedStars) + "☆".repeat(3 - earnedStars);
+  document.getElementById("finale-stats").textContent =
+    `Fragments ${player.frags}/3 · Treasury ${saveData.coins} coins · ${totalStars}/60 stars`;
+  document.getElementById("finale-modal").classList.remove("hidden");
+  for (let i = 0; i < 80; i++) {
+    spawnBurst(W / 2, H / 2, i % 2 ? "#fbbf24" : "#38bdf8", 2);
+  }
 }
 
 function render() {
@@ -1678,14 +2065,28 @@ function render() {
   drawParallaxMountains(0.14, H * 0.52, "rgba(7, 12, 26, 0.55)", 150);
   drawParallaxMountains(0.28, H * 0.64, "rgba(11, 19, 38, 0.78)", 110);
 
+  if (currentWorld.id === 20 && gameState !== "title") drawZKStarfield();
+
   if (gameState === "title") {
     ctx.restore();
     return;
   }
 
   ctx.translate(-cameraX, 0);
+  if (currentWorld.id === 20) drawZKFlair();
 
   for (const p of platforms) {
+    if (isPlatformPending(p)) {
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.6)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x, p.y, p.w, 14);
+      ctx.fillStyle = "rgba(251, 191, 36, 0.08)";
+      ctx.fillRect(p.x, p.y, p.w, 14);
+      ctx.restore();
+      continue;
+    }
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(p.x + 6, p.y + 8, p.w, p.h);
 
@@ -1749,6 +2150,22 @@ function render() {
     ctx.fillText("[E] HEAL", s.x - 6, s.y - 10);
   }
 
+  for (const t of relayTowers) {
+    ctx.fillStyle = t.active ? "#22d3ee" : "#334155";
+    ctx.fillRect(t.x, t.y, t.w, t.h);
+    ctx.fillStyle = t.active ? "#a5f3fc" : "#64748b";
+    ctx.fillRect(t.x - 4, t.y - 10, t.w + 8, 10);
+    if (t.active) {
+      ctx.beginPath();
+      ctx.arc(t.x + t.w / 2, t.y - 18, 8 + Math.sin(time * 6) * 2, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(34, 211, 238, 0.5)";
+      ctx.fill();
+    }
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillText(t.active ? "RELAY ON" : "[E] RELAY", t.x - 14, t.y - 24);
+  }
+
   for (const r of rifts) {
     ctx.save();
     ctx.translate(r.x, r.y);
@@ -1767,8 +2184,15 @@ function render() {
 
   for (const pk of pickups) {
     const py = pk.y + Math.sin(time * 5 + pk.x) * 4;
+    if (pk.kind === "mev") {
+      ctx.beginPath();
+      ctx.arc(pk.x, py, 16 + Math.sin(time * 9) * 2, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(251, 113, 133, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.font = "22px sans-serif";
-    const icon = pk.kind === "coin" ? "🪙" : pk.kind === "astral_shard" ? "💠" :
+    const icon = pk.kind === "coin" || pk.kind === "mev" ? "🪙" : pk.kind === "astral_shard" ? "💠" :
                  pk.kind === "gun" ? "🔫" : pk.kind === "blade" ? "🗡️" :
                  pk.kind === "key" ? "🗝️" : "❤️";
     ctx.fillText(icon, pk.x - 10, py + 8);
@@ -1868,6 +2292,46 @@ function drawParallaxMountains(factor, baseY, color, amp) {
   ctx.lineTo(W + 200, H);
   ctx.closePath();
   ctx.fill();
+}
+
+function drawZKStarfield() {
+  ctx.save();
+  for (let i = 0; i < 70; i++) {
+    const sx = ((i * 137.5) + time * 9) % W;
+    const sy = (i * 89.3) % H;
+    const alpha = 0.25 + 0.6 * Math.abs(Math.sin(time * 2 + i));
+    ctx.fillStyle = `rgba(186, 230, 253, ${alpha})`;
+    ctx.fillRect(sx, sy, 2, 2);
+  }
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.18)";
+  ctx.lineWidth = 1;
+  for (let r = 0; r < 3; r++) {
+    const rx = (time * 18 + r * 260) % (W + 300) - 150;
+    ctx.beginPath();
+    ctx.arc(rx, H * 0.35, 90 + r * 45, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawZKFlair() {
+  if (!boss || boss.defeated) return;
+  const bx = boss.x + boss.w / 2;
+  const by = boss.y + boss.h / 2;
+  ctx.save();
+  for (let ring = 0; ring < 3; ring++) {
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(time * (ring % 2 ? -1.4 : 1.4) + ring);
+    ctx.strokeStyle = ring === 0 ? "rgba(251, 191, 36, 0.65)" : "rgba(56, 189, 248, 0.5)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 12]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 80 + ring * 26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function drawGroundShadow(cx, cy, rx) {
@@ -2006,6 +2470,11 @@ function drawHero() {
   ctx.restore();
 }
 
+function isPlatformPending(p) {
+  if (!p.finality) return false;
+  return Math.sin((time + (p.phaseOffset || 0)) * 1.8) < -0.35;
+}
+
 function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
@@ -2050,11 +2519,29 @@ function updateHUD() {
   }
 }
 
-async function openLeaderboard() {
+let lbReturnState = "title";
+
+function openLeaderboard() {
+  lbReturnState = gameState;
   closeModals();
   document.getElementById("lb-modal").classList.remove("hidden");
   document.getElementById("player-name-input").value = saveData.playerName || "";
-  await fetchLeaderboard();
+  fetchLeaderboard();
+}
+
+function closeLeaderboard() {
+  document.getElementById("lb-modal").classList.add("hidden");
+  if (lbReturnState === "playing") {
+    gameState = "playing";
+  } else {
+    openWorldMap();
+  }
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
 }
 
 async function fetchLeaderboard() {
@@ -2063,10 +2550,12 @@ async function fetchLeaderboard() {
     const res = await fetch("/api/leaderboard");
     if (!res.ok) throw new Error("Offline");
     const data = await res.json();
-    status.textContent = "🟢 Connected to Python FastAPI Backend";
+    status.textContent = data.persistent
+      ? "🟢 Global leaderboard — persisted across server restarts"
+      : "🟡 Session leaderboard on this server (resets on cold start; demo seeds included)";
     renderLeaderboardRows(data.leaderboard || []);
   } catch {
-    status.textContent = "🟡 Local Preview Mode";
+    status.textContent = "🟡 Offline local preview — scores are saved on this device only";
     const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
     renderLeaderboardRows([
       { name: saveData.playerName || "You (Local)", stars: totalStars, coins: saveData.coins, levels: Object.keys(saveData.stars).length },
@@ -2081,7 +2570,14 @@ async function syncLeaderboard() {
   saveData.playerName = name;
   persistSave();
   const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
-  const payload = { name, stars: totalStars, coins: saveData.coins, levels: Object.keys(saveData.stars).length };
+  const payload = {
+    name,
+    stars: totalStars,
+    coins: saveData.coins,
+    levels: Object.keys(saveData.stars).length,
+    world: Math.min(20, Math.max(1, saveData.unlocked)),
+    score: saveData.coins + totalStars * 1000
+  };
 
   try {
     const res = await fetch("/api/leaderboard", {
@@ -2091,9 +2587,12 @@ async function syncLeaderboard() {
     });
     if (!res.ok) throw new Error("Offline");
     const data = await res.json();
-    document.getElementById("lb-status").textContent = "✅ Score synced to Python FastAPI backend!";
+    document.getElementById("lb-status").textContent = data.persistent
+      ? "✅ Score synced to the persisted global leaderboard!"
+      : "✅ Score synced to this server session (not persisted across cold starts).";
     renderLeaderboardRows(data.leaderboard || []);
   } catch {
+    document.getElementById("lb-status").textContent = "🟡 Server unavailable — score kept locally on this device.";
     await fetchLeaderboard();
   }
 }
@@ -2103,524 +2602,43 @@ function renderLeaderboardRows(rows) {
   tbody.innerHTML = rows.map((r, i) => `
     <tr>
       <td>#${i + 1}</td>
-      <td><strong>${r.name}</strong></td>
-      <td style="color:var(--gold);">${r.stars} ★</td>
-      <td style="color:var(--emerald);">${r.coins} 🪙</td>
-      <td>${r.levels}/20</td>
+      <td><strong>${escapeHtml(r.name)}</strong></td>
+      <td style="color:var(--gold);">${Number(r.stars) || 0} ★</td>
+      <td style="color:var(--emerald);">${Number(r.coins) || 0} 🪙</td>
+      <td>${Number(r.levels) || 0}/20</td>
     </tr>
   `).join("");
 }
 
 requestAnimationFrame(loop);
-</script>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- CQ_FINAL_STABLE_JS_START -->
-<script>
-(function() {
-  const PASSKEY = "THUNDERBOLT";
-  let seq = "";
-  let timer = null;
-  let adminSessionVerified = false;
-
-  try {
-    sessionStorage.removeItem("cq_admin_auth");
-    localStorage.removeItem("chain_quest_unlocked_worlds");
-    window.isAdminUnlocked = false;
-  } catch (_) {}
-
-  function getNormalUnlockedCount() {
-    try {
-      if (typeof saveData === "object" && saveData) {
-        const comp = Number(saveData.completed || 0);
-        const starWorlds = (saveData.stars && typeof saveData.stars === "object")
-          ? Object.keys(saveData.stars).map(Number).filter((n) => !Number.isNaN(n) && (saveData.stars[n] > 0))
-          : [];
-        const highestStarWorld = starWorlds.length ? Math.max(...starWorlds) : 0;
-        const baseUnlocked = Math.max(1, comp + 1, highestStarWorld > 0 ? Math.min(20, highestStarWorld + 1) : 1);
-        return Math.min(20, baseUnlocked);
-      }
-    } catch (_) {}
-    return 1;
-  }
-
-  function enforceNormalPlayerProgress() {
-    if (adminSessionVerified) return;
-    try {
-      if (typeof saveData === "object" && saveData) {
-        const normalMax = getNormalUnlockedCount();
-        if (Number(saveData.unlocked || 1) > normalMax) {
-          saveData.unlocked = normalMax;
-        }
-        if (!saveData.unlocked || Number(saveData.unlocked) < 1) {
-          saveData.unlocked = 1;
-        }
-      }
-      if (typeof window.renderWorldGrid === "function") {
-        window.renderWorldGrid();
-      }
-    } catch (_) {}
-  }
-
-  function lockBackToPlayerMode() {
-    adminSessionVerified = false;
-    window.isAdminUnlocked = false;
-    try {
-      sessionStorage.removeItem("cq_admin_auth");
-      localStorage.removeItem("chain_quest_unlocked_worlds");
-      if (typeof saveData === "object" && saveData) {
-        saveData.unlocked = getNormalUnlockedCount();
-      }
-    } catch (_) {}
-
-    if (typeof window.revokeAdminUnlock === "function") {
-      try { window.revokeAdminUnlock(); } catch (_) {}
-    }
-
-    const lockedView = document.getElementById("admin-locked-view");
-    const unlockedView = document.getElementById("admin-unlocked-view");
-    const adminModal = document.getElementById("admin-modal");
-    const adminBadge = document.getElementById("admin-badge");
-    const passInput = document.getElementById("admin-pass-input");
-
-    if (passInput) passInput.value = "";
-    if (lockedView) lockedView.classList.remove("hidden");
-    if (unlockedView) unlockedView.classList.add("hidden");
-    if (adminBadge) adminBadge.style.setProperty("display", "none", "important");
-    if (adminModal) {
-      adminModal.classList.add("hidden");
-      adminModal.style.display = "none";
-    }
-
-    enforceNormalPlayerProgress();
-    if (typeof window.openWorldMap === "function") {
-      try { window.openWorldMap(); } catch (_) {}
-    }
-  }
-
-  function hideAdminUI() {
-    const adminBtn = document.getElementById("admin-btn");
-    if (adminBtn) adminBtn.style.setProperty("display", "none", "important");
-
-    const adminBadge = document.getElementById("admin-badge");
-    if (adminBadge) adminBadge.style.setProperty("display", "none", "important");
-
-    document.querySelectorAll("button, a, [role='button'], span").forEach((el) => {
-      if (el.closest("#admin-modal")) return;
-      const txt = (el.textContent || "").trim();
-      if (/^(🔑\s*)?admin(\s*active)?$/i.test(txt) || /admin\s*unlock\s*active/i.test(txt)) {
-        el.style.setProperty("display", "none", "important");
-      }
-    });
-  }
-
-  function unlockAll20WorldsForAdmin() {
-    adminSessionVerified = true;
-    window.isAdminUnlocked = true;
-    try {
-      sessionStorage.setItem("cq_admin_auth", "true");
-      if (typeof saveData === "object" && saveData) {
-        saveData.unlocked = 20;
-      }
-    } catch (_) {}
-    if (typeof window.renderWorldGrid === "function") {
-      try { window.renderWorldGrid(); } catch (_) {}
-    }
-  }
-
-  function openAdminModalCleanly() {
-    const adminModal = document.getElementById("admin-modal");
-    const lockedView = document.getElementById("admin-locked-view");
-    const unlockedView = document.getElementById("admin-unlocked-view");
-    const errEl = document.getElementById("admin-error");
-    const inp = document.getElementById("admin-pass-input");
-
-    if (adminModal) {
-      adminModal.classList.remove("hidden");
-      adminModal.style.display = "flex";
-    }
-    if (adminSessionVerified) {
-      if (lockedView) lockedView.classList.add("hidden");
-      if (unlockedView) unlockedView.classList.remove("hidden");
-    } else {
-      if (lockedView) lockedView.classList.remove("hidden");
-      if (unlockedView) unlockedView.classList.add("hidden");
-    }
-    if (errEl) errEl.textContent = "";
-    if (inp) {
-      inp.value = "";
-      setTimeout(() => inp.focus(), 40);
-    }
-  }
-
-  function handlePasskeyCheck(inputEl) {
-    if (!inputEl) return false;
-    if (inputEl.value.trim().toUpperCase() === PASSKEY) {
-      unlockAll20WorldsForAdmin();
-      const errEl = document.getElementById("admin-error");
-      if (errEl) errEl.textContent = "";
-      const lockedView = document.getElementById("admin-locked-view");
-      const unlockedView = document.getElementById("admin-unlocked-view");
-      if (lockedView) lockedView.classList.add("hidden");
-      if (unlockedView) unlockedView.classList.remove("hidden");
-      return true;
-    }
-    return false;
-  }
-
-  function isTypingTarget(target) {
-    if (!target) return false;
-    const tag = target.tagName ? target.tagName.toLowerCase() : "";
-    return tag === "input" || tag === "textarea" || tag === "select" || Boolean(target.isContentEditable);
-  }
-
-  function isPlayingActive() {
-    try {
-      if (typeof gameState === "string" && gameState === "playing") return true;
-      const hud = document.getElementById("hud");
-      return Boolean(hud && getComputedStyle(hud).display !== "none");
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function setKeyFlag(code, down) {
-    try {
-      if (typeof keys === "object" && keys) keys[code] = down;
-      if (typeof window.keys === "object" && window.keys) window.keys[code] = down;
-    } catch (_) {}
-  }
-
-  function doJump() {
-    try {
-      if (typeof tryJump === "function") return tryJump();
-      if (typeof player === "object" && player) {
-        const maxJ = player.maxJumps || 2;
-        const curJ = player.jumps || 0;
-        if (player.onGround || curJ < maxJ) {
-          player.vy = player.jumpForce || -560;
-          player.onGround = false;
-          player.jumps = curJ + 1;
-        }
-      }
-    } catch (_) {}
-  }
-
-  function doSlash() {
-    try {
-      if (typeof trySlash === "function") return trySlash();
-    } catch (_) {}
-  }
-
-  function doShoot() {
-    try {
-      if (typeof tryShoot === "function") return tryShoot();
-    } catch (_) {}
-  }
-
-  function doDash() {
-    try {
-      if (typeof tryDash === "function") return tryDash();
-    } catch (_) {}
-  }
-
-  function doInteract() {
-    try {
-      if (typeof tryInteract === "function") return tryInteract();
-    } catch (_) {}
-  }
-
-  document.addEventListener("input", (e) => {
-    const inp = e.target;
-    if (inp && inp.tagName === "INPUT" && (inp.id === "admin-pass-input" || inp.closest("#admin-modal"))) {
-      handlePasskeyCheck(inp);
-    }
-  }, true);
-
-  document.addEventListener("keydown", (e) => {
-    const inp = e.target;
-    if (inp && inp.tagName === "INPUT" && (inp.id === "admin-pass-input" || inp.closest("#admin-modal"))) {
-      if (e.key === "Enter" && handlePasskeyCheck(inp)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-      return;
-    }
-
-    if (isTypingTarget(inp)) return;
-
-    // Secret shortcut: '23'
-    if (e.key === "2" || e.key === "3") {
-      seq += e.key;
-      clearTimeout(timer);
-      timer = setTimeout(() => { seq = ""; }, 900);
-      if (seq.endsWith("23")) {
-        seq = "";
-        clearTimeout(timer);
-        openAdminModalCleanly();
-      }
-    } else {
-      seq = "";
-    }
-
-    if (!isPlayingActive()) return;
-
-    const code = e.code || "";
-    const k = (e.key || "").toLowerCase();
-
-    if (code === "KeyW" || k === "w" || code === "Space" || k === " " || code === "ArrowUp" || k === "arrowup") {
-      setKeyFlag("KeyW", true);
-      if (code === "Space" || k === " ") setKeyFlag("Space", true);
-      if (code === "ArrowUp" || k === "arrowup") setKeyFlag("ArrowUp", true);
-      if (!e.repeat) doJump();
-    } else if (code === "KeyA" || k === "a" || code === "ArrowLeft" || k === "arrowleft") {
-      setKeyFlag("KeyA", true);
-      if (code === "ArrowLeft" || k === "arrowleft") setKeyFlag("ArrowLeft", true);
-    } else if (code === "KeyD" || k === "d" || code === "ArrowRight" || k === "arrowright") {
-      setKeyFlag("KeyD", true);
-      if (code === "ArrowRight" || k === "arrowright") setKeyFlag("ArrowRight", true);
-    } else if (code === "KeyJ" || k === "j") {
-      setKeyFlag("KeyJ", true);
-      if (!e.repeat) doSlash();
-    } else if (code === "KeyK" || code === "KeyX" || k === "k" || k === "x") {
-      setKeyFlag("KeyK", true);
-      if (!e.repeat) doShoot();
-    } else if (code === "ShiftLeft" || code === "ShiftRight" || k === "shift") {
-      setKeyFlag("ShiftLeft", true);
-      setKeyFlag("ShiftRight", true);
-      if (!e.repeat) doDash();
-    } else if (code === "KeyE" || k === "e") {
-      setKeyFlag("KeyE", true);
-      if (!e.repeat) doInteract();
-    }
-  });
-
-  document.addEventListener("keyup", (e) => {
-    const code = e.code || "";
-    const k = (e.key || "").toLowerCase();
-    if (code === "KeyW" || k === "w") setKeyFlag("KeyW", false);
-    if (code === "Space" || k === " ") setKeyFlag("Space", false);
-    if (code === "ArrowUp" || k === "arrowup") setKeyFlag("ArrowUp", false);
-    if (code === "KeyA" || k === "a") setKeyFlag("KeyA", false);
-    if (code === "ArrowLeft" || k === "arrowleft") setKeyFlag("ArrowLeft", false);
-    if (code === "KeyD" || k === "d") setKeyFlag("KeyD", false);
-    if (code === "ArrowRight" || k === "arrowright") setKeyFlag("ArrowRight", false);
-    if (code === "KeyJ" || k === "j") setKeyFlag("KeyJ", false);
-    if (code === "KeyK" || k === "k") setKeyFlag("KeyK", false);
-    if (code === "KeyX" || k === "x") setKeyFlag("KeyX", false);
-    if (code === "ShiftLeft" || code === "ShiftRight" || k === "shift") {
-      setKeyFlag("ShiftLeft", false);
-      setKeyFlag("ShiftRight", false);
-    }
-    if (code === "KeyE" || k === "e") setKeyFlag("KeyE", false);
-  });
-
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button, [role='button']");
-    if (!btn) return;
-    const label = (btn.textContent || "").trim().toLowerCase();
-
-    if (label.includes("lock back to player mode") || label.includes("lock admin")) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      lockBackToPlayerMode();
-      return;
-    }
-
-    if (label.includes("close") || label.includes("done") || label.includes("cancel") || label === "×" || label === "x") {
-      setTimeout(() => {
-        const hud = document.getElementById("hud");
-        const mapModal = document.getElementById("map-modal");
-        const adminModal = document.getElementById("admin-modal");
-        const lbModal = document.getElementById("lb-modal") || document.getElementById("leaderboard-modal");
-
-        const hudVisible = hud && getComputedStyle(hud).display !== "none";
-        const adminVisible = adminModal && !adminModal.classList.contains("hidden") && getComputedStyle(adminModal).display !== "none";
-        const lbVisible = lbModal && !lbModal.classList.contains("hidden") && getComputedStyle(lbModal).display !== "none";
-        const mapVisible = mapModal && !mapModal.classList.contains("hidden") && getComputedStyle(mapModal).display !== "none";
-
-        if (!hudVisible && !adminVisible && !lbVisible && !mapVisible && mapModal) {
-          mapModal.classList.remove("hidden");
-          mapModal.style.display = "flex";
-          if (typeof window.renderWorldGrid === "function") {
-            try { window.renderWorldGrid(); } catch (_) {}
-          }
-        }
-        hideAdminUI();
-      }, 60);
-    }
-  }, true);
-
-  function bindLeaderboardLongPress() {
-    const lbBtn = Array.from(document.querySelectorAll("button, a, [role='button']")).find(
-      (el) => /leaderboard/i.test((el.textContent || "").trim()) && el.children.length <= 2
-    );
-    if (!lbBtn || lbBtn.dataset.cqLpBound) return;
-    lbBtn.dataset.cqLpBound = "1";
-    let lpTimer = null;
-    let didLongPress = false;
-
-    lbBtn.addEventListener("pointerdown", () => {
-      didLongPress = false;
-      clearTimeout(lpTimer);
-      lpTimer = setTimeout(() => {
-        didLongPress = true;
-        openAdminModalCleanly();
-      }, 650);
-    });
-    const cancelLp = () => clearTimeout(lpTimer);
-    lbBtn.addEventListener("pointerup", cancelLp);
-    lbBtn.addEventListener("pointerleave", cancelLp);
-    lbBtn.addEventListener("pointercancel", cancelLp);
-    lbBtn.addEventListener("click", (e) => {
-      if (didLongPress) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        didLongPress = false;
-      }
-    }, true);
-  }
-
+// Installable/offline PWA (served by the FastAPI backend).
+if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    enforceNormalPlayerProgress();
-    hideAdminUI();
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
-
-  document.addEventListener("DOMContentLoaded", () => {
-    enforceNormalPlayerProgress();
-    hideAdminUI();
-    bindLeaderboardLongPress();
-  });
-
-  new MutationObserver(() => {
-    hideAdminUI();
-    bindLeaderboardLongPress();
-  }).observe(document.body, { childList: true, subtree: true });
-})();
+}
 </script>
-<!-- CQ_FINAL_STABLE_JS_END -->
 
 
 
 
 
-<!-- CQ_EASY_ENEMY_AI_START -->
-<script>
-(function() {
-  // Fires the same red flying dot projectile used by ranged/boss enemies for small enemies
-  // on Easy (slowly, no glitch) and Intermediate (medium pace + gentle attraction).
-  let prevTime = performance.now();
 
-  function fireRedDot(x, y, dir, speed) {
-    try {
-      if (typeof projectiles === "object" && Array.isArray(projectiles)) {
-        projectiles.push({
-          x: x,
-          y: y,
-          vx: dir * speed,
-          vy: 0,
-          fromPlayer: false,
-          dmg: 1,
-          color: "#fb7185"
-        });
-      }
-    } catch (_) {}
-  }
 
-  function tick(now) {
-    const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
-    prevTime = now;
 
-    try {
-      const playing = (typeof gameState === "string" && gameState === "playing") ||
-                      (document.getElementById("hud") && getComputedStyle(document.getElementById("hud")).display !== "none");
-      const diff = (typeof currentDiff === "string") ? currentDiff.toLowerCase() : "";
-      const isEasy = diff === "easy";
-      const isInter = diff === "intermediate";
 
-      if (playing && (isEasy || isInter) && typeof player === "object" && player && Array.isArray(enemies)) {
-        const px = player.x + (player.w || 32) / 2;
-        const py = player.y + (player.h || 58) / 2;
 
-        const cooldown = isEasy ? 3.5 : 2.1;
-        const dotSpeed = isEasy ? 175 : 250;
-        const rangeX = isEasy ? 360 : 440;
-        const rangeY = isEasy ? 110 : 140;
-        const moveSpeed = isEasy ? 52 : 90;
 
-        for (const en of enemies) {
-          if (!en || en.hp <= 0) continue;
-          en._dotCd = Math.max(0, (en._dotCd || 0) - dt);
 
-          if ((en.stunTimer || 0) > 0) continue;
 
-          const ew = en.w || 34;
-          const eh = en.h || 46;
-          const hasMin = typeof en.minX === "number";
-          const hasMax = typeof en.maxX === "number";
 
-          // Keep patrol smooth and clamped inside bounds without jitter
-          if (hasMin && en.x <= en.minX) {
-            en.x = en.minX;
-            en.vx = Math.abs(en.vx || moveSpeed);
-          } else if (hasMax && en.x + ew >= en.maxX) {
-            en.x = en.maxX - ew;
-            en.vx = -Math.abs(en.vx || moveSpeed);
-          }
 
-          const ex = en.x + ew / 2;
-          const ey = en.y + eh / 2;
-          const dx = px - ex;
-          const dy = Math.abs(py - ey);
 
-          // In Intermediate mode, gently turn/move toward the player within bounds
-          if (isInter && Math.abs(dx) < rangeX && dy < rangeY && Math.abs(dx) > 12) {
-            const dir = dx >= 0 ? 1 : -1;
-            const roomLeft = hasMin ? (en.x - en.minX) : 40;
-            const roomRight = hasMax ? (en.maxX - (en.x + ew)) : 40;
-            if ((dir > 0 && roomRight > 4) || (dir < 0 && roomLeft > 4)) {
-              en.vx = dir * moveSpeed;
-            }
-          }
 
-          // Shoot flying red dot toward player
-          if ((en._dotCd || 0) <= 0 && Math.abs(dx) < rangeX && dy < rangeY) {
-            const dir = dx >= 0 ? 1 : -1;
-            en._dotCd = cooldown;
-            fireRedDot(ex + dir * (ew * 0.5 + 4), ey - 2, dir, dotSpeed);
-          }
-        }
-      }
-    } catch (_) {}
 
-    requestAnimationFrame(tick);
-  }
 
-  requestAnimationFrame(tick);
-})();
-</script>
-<!-- CQ_EASY_ENEMY_AI_END -->
+
 
 
 
@@ -2916,76 +2934,5 @@ requestAnimationFrame(loop);
 </script>
 <!-- CQ_CERT_DOWNLOAD_END -->
 
-<!-- CQ_MOBILE_LANDSCAPE_FIX_START -->
-<style>
-  #touch-controls,
-  #touch-controls button,
-  #action-bar,
-  #action-bar button {
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-  }
-
-  @media (orientation: landscape) and (max-height: 560px) {
-    #hud {
-      padding: 4px 10px !important;
-      font-size: 11px !important;
-      gap: 6px !important;
-    }
-
-    #action-bar {
-      position: fixed !important;
-      top: 42px !important;
-      right: 10px !important;
-      bottom: auto !important;
-      left: auto !important;
-      transform: scale(0.76) !important;
-      transform-origin: top right !important;
-      z-index: 25 !important;
-      opacity: 0.92;
-    }
-
-    #touch-controls.active {
-      display: flex !important;
-      justify-content: space-between !important;
-      align-items: flex-end !important;
-      padding: 0 14px 10px 14px !important;
-      pointer-events: none;
-    }
-
-    #touch-controls.active > * {
-      pointer-events: auto;
-    }
-
-    #touch-controls button {
-      width: 48px !important;
-      height: 48px !important;
-      font-size: 16px !important;
-      border-radius: 12px !important;
-      opacity: 0.85;
-    }
-  }
-</style>
-<script>
-(function() {
-  function tuneTouchControls() {
-    const tc = document.getElementById("touch-controls");
-    if (!tc) return;
-    tc.querySelectorAll("button").forEach((btn) => {
-      if (btn.dataset.cqTouchTuned) return;
-      btn.dataset.cqTouchTuned = "1";
-      btn.style.touchAction = "none";
-      btn.addEventListener("touchstart", (e) => {
-        e.preventDefault();
-      }, { passive: false });
-    });
-  }
-
-  document.addEventListener("DOMContentLoaded", tuneTouchControls);
-  new MutationObserver(tuneTouchControls).observe(document.body, { childList: true, subtree: true });
-})();
-</script>
-<!-- CQ_MOBILE_LANDSCAPE_FIX_END -->
 </body>
 </html>
