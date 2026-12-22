@@ -1,0 +1,12 @@
+{
+  "name": "Chain Quest - Blockchain Action Adventure",
+  "short_name": "Chain Quest",
+  "description": "A 20-world blockchain and Web3 action-platformer.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#38bdf8",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

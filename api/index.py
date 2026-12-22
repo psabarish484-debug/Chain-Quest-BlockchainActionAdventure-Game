@@ -31,6 +31,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def _restore_rewritten_path(request: Request, call_next):
+    # Vercel rewrites /api/<route> to /api/index.py?cq_path=<route>.
+    # Restore the original path before FastAPI routing matches it.
+    if request.url.path.endswith("/api/index.py"):
+        cq_path = request.query_params.get("cq_path")
+        if cq_path:
+            original = "/api/" + cq_path.lstrip("/")
+            request.scope["path"] = original
+            request.scope["raw_path"] = original.encode()
+    return await call_next(request)
+
 ADMIN_PASSKEY = os.getenv("CHAIN_QUEST_ADMIN_KEY", "THUNDERBOLT")
 BOARD_KEY = os.getenv("CHAIN_QUEST_BOARD_KEY", "chain-quest:leaderboard")
 RATE_WINDOW_SECONDS = 4.0
